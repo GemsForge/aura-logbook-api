@@ -170,6 +170,11 @@ sudo install -o root -g root -m 0600 ~/aura-api.env /etc/aura-api/aura-api.env &
   `aura-logbook-fit.pages.dev` there with a 301, keeping path and query.
   Per-deployment `*.aura-logbook-fit.pages.dev` URLs are not redirected so a
   specific build can still be checked, and they stay behind the same Access app.
+- Pages issues the custom-domain certificate over HTTP, which Access would
+  intercept. A narrow Access app, **Aura FIT UI certificate validation**, bypasses
+  only `aura-staging.gemsforge.com/.well-known/*` so validation and renewals
+  succeed; every other path still requires sign-in. Keep it while the domain is
+  in use.
 - Generate a new FIT-only `Jwt__Key` (`openssl rand -base64 48`). Use FIT
   provider keys and callbacks; never reuse Production values or data.
 - Do not paste secret values into chat, issues, logs, or commits.
