@@ -1,25 +1,28 @@
 #!/usr/bin/env bash
-# Back up the Aura FIT database and private media as one recovery set (#482).
+# Back up the Aura database and private media as one recovery set (#482, #507).
 #
-# Runs on the OCI FIT host as root (from aura-fit-backup.timer or before a
-# deploy). Uses SQLite's online backup API, so the API can keep running, then
+# Runs on an OCI host as root (from aura-<env>-backup.timer or before a
+# deploy). <env> comes from /etc/aura-api/host-env (`fit` when the file is
+# missing, which matches hosts bootstrapped before #507). Uses SQLite's online backup API, so the API can keep running, then
 # archives the snapshot together with the private-media directory so journal
 # rows and their linked photos always restore together.
 #
-# Environment overrides (defaults match deploy/oci-fit/aura-api.env.example):
-#   AURA_FIT_DATA_DIR   durable data directory   (/var/lib/aura-fit)
-#   AURA_FIT_BACKUP_DIR archive destination      (/var/backups/aura-fit)
+# Environment overrides (defaults match the host's aura-api env example):
+#   AURA_FIT_DATA_DIR   durable data directory   (/var/lib/aura-<env>)
+#   AURA_FIT_BACKUP_DIR archive destination      (/var/backups/aura-<env>)
 #   AURA_FIT_KEEP       number of archives kept  (14)
 #
-# Output: <backup dir>/aura-fit-<UTC timestamp>.tar.gz (mode 0600). The
+# Output: <backup dir>/aura-<env>-<UTC timestamp>.tar.gz (mode 0600). The
 # archive holds private journal content: keep it off public storage.
 set -euo pipefail
 umask 077
 
-data_dir="${AURA_FIT_DATA_DIR:-/var/lib/aura-fit}"
-backup_dir="${AURA_FIT_BACKUP_DIR:-/var/backups/aura-fit}"
+env_name="$(cat /etc/aura-api/host-env 2>/dev/null || echo fit)"
+name="aura-$env_name"
+data_dir="${AURA_FIT_DATA_DIR:-/var/lib/$name}"
+backup_dir="${AURA_FIT_BACKUP_DIR:-/var/backups/$name}"
 keep="${AURA_FIT_KEEP:-14}"
-db_file="$data_dir/auralogbook-fit.db"
+db_file="$data_dir/auralogbook-$env_name.db"
 media_dir="$data_dir/private-media"
 
 if ! [[ "$keep" =~ ^[1-9][0-9]*$ ]]; then
@@ -30,12 +33,12 @@ fi
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-mkdir -p "$backup_dir" "$work/aura-fit"
+mkdir -p "$backup_dir" "$work/$name"
 
 if [[ -f "$db_file" ]]; then
   # .backup takes a consistent snapshot even while the API is writing.
-  sqlite3 "$db_file" ".backup '$work/aura-fit/auralogbook-fit.db'"
-  integrity="$(sqlite3 "$work/aura-fit/auralogbook-fit.db" 'PRAGMA integrity_check;')"
+  sqlite3 "$db_file" ".backup '$work/$name/auralogbook-$env_name.db'"
+  integrity="$(sqlite3 "$work/$name/auralogbook-$env_name.db" 'PRAGMA integrity_check;')"
   if [[ "$integrity" != "ok" ]]; then
     echo "Backup snapshot failed integrity_check; keeping previous archives." >&2
     exit 1
@@ -46,11 +49,11 @@ else
 fi
 
 if [[ -d "$media_dir" ]]; then
-  cp -a "$media_dir" "$work/aura-fit/private-media"
+  cp -a "$media_dir" "$work/$name/private-media"
 fi
 
-archive="$backup_dir/aura-fit-$stamp.tar.gz"
-tar -C "$work" -czf "$archive" aura-fit
+archive="$backup_dir/$name-$stamp.tar.gz"
+tar -C "$work" -czf "$archive" "$name"
 echo "Wrote $archive"
 
 # Retention: newest $keep archives stay; older ones are removed.
@@ -59,7 +62,7 @@ pruned=0
 while IFS= read -r stale; do
   rm -f -- "$stale"
   pruned=$((pruned + 1))
-done < <(ls -1t "$backup_dir"/aura-fit-*.tar.gz 2>/dev/null | tail -n +"$((keep + 1))")
+done < <(ls -1t "$backup_dir"/"$name"-*.tar.gz 2>/dev/null | tail -n +"$((keep + 1))")
 if ((pruned)); then
   echo "Pruned $pruned old archive(s)."
 fi
