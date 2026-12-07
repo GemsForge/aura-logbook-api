@@ -31,6 +31,60 @@ Files used here live in [`deploy/oci-fit/`](../../deploy/oci-fit/):
 | `backup-fit.sh`, `aura-fit-backup.{service,timer}` | Daily online backup of database + media as one archive. |
 | `deploy-fit.sh` | Workstation script: publish, upload, switch, health-check, auto-revert; `--rollback`. |
 
+## Current FIT host (provisioned 2026-12-07)
+
+As-built record of the live FIT host. Public and home IP addresses, OCIDs, and
+secrets are intentionally not stored here; look them up in the OCI console.
+
+| Item | Value |
+| --- | --- |
+| Tenancy | OCI Free Tier (Free Trial, reverts to Always Free); root compartment |
+| Region | US East (Ashburn), `us-ashburn-1`; AD-2, fault domain FD-3 |
+| Instance | `aura-fit`, launched 2026-12-07 |
+| Shape | `VM.Standard.E2.1.Micro` (Always Free, AMD x86_64, 1 OCPU, 1 GB memory) |
+| Image | Canonical Ubuntu 24.04 (24.04.5 LTS) |
+| Boot volume | Default, about 46.6 GB, in-transit encryption enabled |
+| VCN / subnet | `vcn-20261207-0156` (`10.0.0.0/16`), public `subnet-20261207-0156` (`10.0.0.0/24`), both created by the instance wizard |
+| Addresses | Private `10.0.0.33`; ephemeral public IPv4 on the primary VNIC (in the OCI console and the operator's `~/.ssh/config` `Host aura-fit` entry) |
+| SSH | `ubuntu` via alias `aura-fit`, dedicated ed25519 key `~/.ssh/aura_fit_ed25519` (comment `aura-fit-oci`) on the operator workstation |
+
+- **Why Micro:** Ampere `VM.Standard.A1.Flex` returned **Out of capacity** in
+  all three Ashburn ADs (AD-1, AD-2, AD-3) on 2026-12-07. The scripts still
+  support A1 if capacity frees up. Select the shape before the image, or the
+  image list stays filtered to the wrong architecture.
+- **Public IP:** the wizard would not assign a public IPv4 while also creating
+  the subnet, so an ephemeral public IP was attached afterwards (step 1).
+- **Security list** (Default Security List for the VCN): ingress TCP 22 only
+  from the operator's single home IP (`/32`); ICMP rules left at defaults; no
+  other ingress. The API is never exposed. If the home IP changes, update that
+  rule in the console.
+- **Connectivity:** SSH login and outbound HTTPS from the VM verified.
+- **Bootstrap:** `deploy/oci-fit/bootstrap-host.sh` run on 2026-12-07 (swap,
+  updates, `sqlite3`, `cloudflared`, `aura` user, directories, units).
+- Bootstrap verification (2026-12-07, then rebooted for the kernel update):
+  2 GB `/swapfile` active after reboot; `cloudflared` 2026.12.0 and
+  `sqlite3` 3.45.1 installed; `aura` system user created; directories owned as
+  designed (`/var/lib/aura-fit` `aura:aura 0700`, `/etc/aura-api` and
+  `/var/backups/aura-fit` `root:root 0700`); `aura-api.service` enabled but
+  inactive (no env file or release yet); `aura-fit-backup.timer` active. Only
+  SSH (22) and the image's default `rpcbind` (111) listen; the security list
+  admits only TCP 22 from the operator IP.
+
+Still pending:
+
+- Fill `/etc/aura-api/aura-api.env` (step 3;
+  [#480](https://github.com/GemsForge/aura-logbook-api/issues/480),
+  [#482](https://github.com/GemsForge/aura-logbook-api/issues/482)).
+- Create Tunnel `aura-api-fit` with Access service auth and install the
+  connector (step 4; [#480](https://github.com/GemsForge/aura-logbook-api/issues/480)).
+- First deploy with `deploy-fit.sh` and step 6 verification.
+- Cloudflare Pages project ([#481](https://github.com/GemsForge/aura-logbook-api/issues/481)).
+- Off-host backups ([#482](https://github.com/GemsForge/aura-logbook-api/issues/482)).
+- End-to-end smoke test ([#451](https://github.com/GemsForge/aura-logbook-api/issues/451)).
+
+Limits for this host: 1 GB memory (2 GB swap file added by bootstrap), possible
+Always Free idle reclaim, and no SLA (see [Known limits](#known-limits)).
+
 ## 1. Create the VM (owner, in the OCI console)
 
 OCI sign-up needs a card for identity verification. Stay on the Free Tier: do
