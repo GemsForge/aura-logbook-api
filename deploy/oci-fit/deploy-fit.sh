@@ -114,7 +114,9 @@ echo "Publishing $rid for $host_arch host."
 # Self-contained so the host needs no .NET runtime; rebuild to pick up runtime patches.
 dotnet publish "$repo_root/AuraLogbook.Api/AuraLogbook.Api.csproj" \
   -c Release -r "$rid" --self-contained true -o "$work/publish" --nologo
-tar -C "$work/publish" -czf "$work/aura-api-$release.tar.gz" .
+# macOS tar otherwise adds AppleDouble `._*` files; `._0NN_*.sql` would match the
+# migrator's *.sql scan and be executed as SQL, hanging startup. Never ship them.
+COPYFILE_DISABLE=1 tar -C "$work/publish" --exclude '._*' -czf "$work/aura-api-$release.tar.gz" .
 
 scp -q "$work/aura-api-$release.tar.gz" "$target:/tmp/"
 ssh "$target" "sudo bash -s -- deploy '$release'" <<<"$remote_script"
