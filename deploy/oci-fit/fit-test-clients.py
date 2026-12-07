@@ -80,7 +80,12 @@ CLIENTS = [
 
 
 def call(method: str, path: str, body: object | None = None, token: str | None = None) -> tuple[int, object]:
-    """Calls the loopback API and returns (status, parsed JSON or text). Never raises on HTTP errors."""
+    """Calls the loopback API and returns (status, parsed JSON or text).
+
+    HTTP error statuses are returned, not raised. If the API cannot be reached at all (service
+    stopped, wrong AURA_FIT_API, timeout), exits with status 1 and a one-line hint instead of a
+    traceback; nothing has been changed at that point for the request that failed.
+    """
     data = None if body is None else json.dumps(body).encode()
     req = urllib.request.Request(API + path, data=data, method=method)
     req.add_header("Content-Type", "application/json")
@@ -92,6 +97,9 @@ def call(method: str, path: str, body: object | None = None, token: str | None =
             status = resp.status
     except urllib.error.HTTPError as err:
         raw, status = err.read().decode(), err.code
+    except (urllib.error.URLError, TimeoutError) as err:
+        reason = getattr(err, "reason", err)
+        sys.exit(f"Cannot reach the Aura API at {API} ({reason}). Check: systemctl status aura-api")
     try:
         return status, json.loads(raw)
     except json.JSONDecodeError:
