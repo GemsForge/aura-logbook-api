@@ -51,8 +51,16 @@ case "$env_name" in
   *) echo "Usage: sudo $0 [fit|prod]" >&2; exit 2 ;;
 esac
 name="aura-$env_name"
-if [[ -f /etc/aura-api/host-env && "$(cat /etc/aura-api/host-env)" != "$env_name" ]]; then
-  echo "This host is already '$(cat /etc/aura-api/host-env)'; refusing to re-bootstrap it as '$env_name'." >&2
+# Hosts bootstrapped before #507 have no host-env file; if FIT data exists they
+# are FIT, so the guard still applies to them.
+current_env=""
+if [[ -f /etc/aura-api/host-env ]]; then
+  current_env="$(cat /etc/aura-api/host-env)"
+elif [[ -d /var/lib/aura-fit ]]; then
+  current_env=fit
+fi
+if [[ -n "$current_env" && "$current_env" != "$env_name" ]]; then
+  echo "This host is already '$current_env'; refusing to re-bootstrap it as '$env_name'." >&2
   exit 1
 fi
 export DEBIAN_FRONTEND=noninteractive

@@ -55,7 +55,8 @@ fi
 root=/opt/aura-api
 health() {
   for _ in $(seq 1 30); do
-    if curl -fsS --max-time 3 http://127.0.0.1:5082/health/database >/dev/null; then return 0; fi
+    # -fs, not -fsS: connection refusals while the API starts are expected, not errors.
+    if curl -fs --max-time 3 http://127.0.0.1:5082/health/database >/dev/null; then return 0; fi
     sleep 2
   done
   return 1

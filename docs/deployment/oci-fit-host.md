@@ -152,6 +152,11 @@ With no argument the script prepares a FIT host and records `fit` in
 treated as FIT. Production uses `prod` instead (see the
 [Production runbook](oci-prod-host.md)).
 
+A FIT host bootstrapped before #507 has no marker file and an older API unit
+without the `ConditionPathExists` start guards. Re-run the script on it once
+(no argument) after upgrading `deploy/oci-fit` so it records `fit` and installs
+the current units.
+
 The script is safe to re-run. On hosts with under 2 GB of memory it first adds
 a 2 GB swap file. It installs OS updates, unattended security
 upgrades, `sqlite3`, and `cloudflared`; creates the `aura` service user; and

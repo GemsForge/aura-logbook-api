@@ -29,6 +29,25 @@ here; look them up in the OCI console or Cloudflare dashboard.
 - **No test data.** Production starts with an empty database. Test clients
   are FIT-only: `fit-test-clients.py` refuses to run on a host marked `prod`,
   and the Production Pages build does not enable the developer toolbar.
+- **Operations.** The FIT runbook's backup and restore commands name
+  `aura-fit` paths; on Production use these instead:
+
+  | Task | Command (on `aura-prod`) |
+  | --- | --- |
+  | Backup now | `sudo systemctl start aura-prod-backup` |
+  | List backups | `sudo ls -lh /var/backups/aura-prod` |
+  | Roll back code | `deploy/oci-fit/deploy-fit.sh aura-prod --env prod --rollback` (from a workstation) |
+
+  Restore data (database and media as one set):
+
+  ```bash
+  sudo systemctl stop aura-api
+  sudo systemctl start aura-prod-backup   # keep the current state first
+  sudo tar -C /tmp -xzf /var/backups/aura-prod/aura-prod-<stamp>.tar.gz
+  sudo rsync -a --delete /tmp/aura-prod/ /var/lib/aura-prod/ --exclude import/
+  sudo chown -R aura:aura /var/lib/aura-prod && sudo rm -rf /tmp/aura-prod
+  sudo systemctl start aura-api
+  ```
 - **Health check.** `/health/database` returns only `{"status":"healthy"}` in
   Production (no environment name or migration count).
 - **Access.** Until Google sign-in is approved
