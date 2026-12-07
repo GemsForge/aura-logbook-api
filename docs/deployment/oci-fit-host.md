@@ -69,14 +69,27 @@ secrets are intentionally not stored here; look them up in the OCI console.
   inactive (no env file or release yet); `aura-fit-backup.timer` active. Only
   SSH (22) and the image's default `rpcbind` (111) listen; the security list
   admits only TCP 22 from the operator IP.
+- **Tunnel (step 4, 2026-12-07):** remotely managed Tunnel `aura-api-fit`
+  (Cloudflare account for `gemsforge.com`). Ingress:
+  `aura-api-fit.gemsforge.com` → `http://127.0.0.1:5082`, catch-all
+  `http_status:404`. DNS: proxied CNAME `aura-api-fit` → the tunnel's
+  `cfargotunnel.com` name. Connector installed as the `cloudflared` systemd
+  service (active and enabled); the dashboard reports the tunnel **Healthy**.
+- **Access:** self-hosted application **Aura API FIT** on
+  `aura-api-fit.gemsforge.com`, 24 h session, **no policy yet**, so every
+  request is denied. Verified 2026-12-07: unauthenticated requests to
+  `/health/database` and `/api/...` get a 302 to the Cloudflare Access login and
+  never reach the host. The Pages FIT service token and its **Service Auth**
+  policy are added with the Pages project
+  ([#481](https://github.com/GemsForge/aura-logbook-api/issues/481)).
+- After the connector install the host still listens publicly only on 22 and
+  111; `cloudflared` metrics bind to loopback.
 
 Still pending:
 
 - Fill `/etc/aura-api/aura-api.env` (step 3;
   [#480](https://github.com/GemsForge/aura-logbook-api/issues/480),
   [#482](https://github.com/GemsForge/aura-logbook-api/issues/482)).
-- Create Tunnel `aura-api-fit` with Access service auth and install the
-  connector (step 4; [#480](https://github.com/GemsForge/aura-logbook-api/issues/480)).
 - First deploy with `deploy-fit.sh` and step 6 verification.
 - Cloudflare Pages project ([#481](https://github.com/GemsForge/aura-logbook-api/issues/481)).
 - Off-host backups ([#482](https://github.com/GemsForge/aura-logbook-api/issues/482)).
@@ -167,6 +180,12 @@ ssh aura-fit 'sudo cloudflared service install <tunnel-token>'
 
 Type the token on the host only. `cloudflared` runs as its own systemd service
 and reconnects after reboots.
+
+Create the Access application **before** the public hostname, with no policy
+at first, so the hostname is never reachable unauthenticated. Pasting the
+install command leaves the token in shell history; clear it afterwards
+(`history -c && rm -f ~/.bash_history`). If the token was ever exposed, refresh
+it on the tunnel's page in the dashboard and re-run the install command.
 
 ## 5. Deploy the API
 
