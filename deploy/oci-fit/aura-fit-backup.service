@@ -1,0 +1,11 @@
+# One-shot backup of the Aura FIT database and private media (#482).
+# Triggered daily by aura-fit-backup.timer and before each deploy.
+# Install: sudo cp aura-fit-backup.service aura-fit-backup.timer /etc/systemd/system/
+
+[Unit]
+Description=Back up Aura FIT database and private media
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/aura-fit-backup
+Nice=10
