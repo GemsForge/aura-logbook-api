@@ -147,6 +147,11 @@ scp -r deploy/oci-fit aura-fit:~/
 ssh aura-fit 'cd ~/oci-fit && sudo ./bootstrap-host.sh'
 ```
 
+With no argument the script prepares a FIT host and records `fit` in
+`/etc/aura-api/host-env`; a FIT host bootstrapped before that file existed is
+treated as FIT. Production uses `prod` instead (see the
+[Production runbook](oci-prod-host.md)).
+
 The script is safe to re-run. On hosts with under 2 GB of memory it first adds
 a 2 GB swap file. It installs OS updates, unattended security
 upgrades, `sqlite3`, and `cloudflared`; creates the `aura` service user; and

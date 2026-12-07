@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
-# Publish the Aura API to the OCI FIT host, or roll back to the previous release (#480).
+# Publish the Aura API to an OCI host, or roll back to the previous release (#480, #507).
 #
 # Usage (from the repository root on a workstation with the .NET SDK and SSH access):
-#   deploy/oci-fit/deploy-fit.sh <ssh-target>             # build, upload, switch, verify
-#   deploy/oci-fit/deploy-fit.sh <ssh-target> --rollback  # switch back to the previous release
+#   deploy/oci-fit/deploy-fit.sh <ssh-target> [--env fit|prod]              # build, upload, switch, verify
+#   deploy/oci-fit/deploy-fit.sh <ssh-target> [--env fit|prod] --rollback   # switch back to the previous release
+#
+# --env (default fit) names the environment you expect the host to be. The
+# host's own /etc/aura-api/host-env (written by bootstrap-host.sh) must match,
+# so a FIT build can never land on the Production host or the reverse.
+# A Production deploy also requires a clean working tree whose HEAD is
+# origin/master: Production only runs reviewed, merged code.
 #
 # <ssh-target> is e.g. ubuntu@<vm-address> or an ~/.ssh/config alias; no host
 # names or credentials live in this repository. The remote user needs sudo.
@@ -13,23 +19,39 @@
 #   /opt/aura-api/current  -> active release
 #   /opt/aura-api/previous -> release that was active before the last switch
 #
-# A deploy backs up FIT data first, switches `current` atomically, restarts the
+# A deploy backs up the host's data first, switches `current` atomically, restarts the
 # API, and polls the loopback /health/database route. If the API does not
 # become healthy, the script switches back to the previous release and exits
 # non-zero. Data is never restored automatically; see docs/deployment/oci-fit-host.md.
 set -euo pipefail
 
+usage() { echo "Usage: $0 <ssh-target> [--env fit|prod] [--rollback]" >&2; exit 2; }
 target="${1:-}"
-mode="${2:-deploy}"
-if [[ -z "$target" || ( "$mode" != "deploy" && "$mode" != "--rollback" ) ]]; then
-  echo "Usage: $0 <ssh-target> [--rollback]" >&2
-  exit 2
-fi
+[[ -n "$target" && "$target" != -* ]] || usage
+shift
+mode=deploy
+env_name=fit
+while (($#)); do
+  case "$1" in
+    --rollback) mode=--rollback; shift ;;
+    --env) [[ $# -ge 2 ]] || usage; env_name="$2"; shift 2 ;;
+    *) usage ;;
+  esac
+done
+[[ "$env_name" == fit || "$env_name" == prod ]] || usage
 
-# Runs on the host as root. $1 = action (deploy|rollback), $2 = release id.
+# Runs on the host as root. $1 = action (deploy|rollback), $2 = expected
+# environment, $3 = release id (deploy only).
 remote_script='
 set -euo pipefail
-action="$1"; release="${2:-}"
+action="$1"; expected="$2"; release="${3:-}"
+# Hosts bootstrapped before #507 have no host-env file; they are FIT.
+host_env="$(cat /etc/aura-api/host-env 2>/dev/null || echo fit)"
+if [[ "$host_env" != "$expected" ]]; then
+  echo "Refusing: this host is \"$host_env\" but --env $expected was requested." >&2
+  rm -f "/tmp/aura-api-$release.tar.gz"
+  exit 1
+fi
 root=/opt/aura-api
 health() {
   for _ in $(seq 1 30); do
@@ -59,7 +81,7 @@ tar -C "$dest" -xzf "/tmp/aura-api-$release.tar.gz"
 rm -f "/tmp/aura-api-$release.tar.gz"
 chown -R root:root "$dest"; chmod -R go-w "$dest"; chmod 0755 "$dest/AuraLogbook.Api"
 
-systemctl start aura-fit-backup.service
+systemctl start "aura-$host_env-backup.service"
 
 # readlink -e (not -f) so a first deploy, with no `current` link yet, records no
 # previous release instead of a self-referencing path.
@@ -100,11 +122,20 @@ exit 1
 '
 
 if [[ "$mode" == "--rollback" ]]; then
-  ssh "$target" "sudo bash -s -- rollback" <<<"$remote_script"
+  ssh "$target" "sudo bash -s -- rollback $env_name" <<<"$remote_script"
   exit $?
 fi
 
 repo_root="$(git rev-parse --show-toplevel)"
+if [[ "$env_name" == prod ]]; then
+  git -C "$repo_root" fetch -q origin master
+  if [[ -n "$(git -C "$repo_root" status --porcelain)" ]]; then
+    echo "Production deploys need a clean working tree." >&2; exit 1
+  fi
+  if [[ "$(git -C "$repo_root" rev-parse HEAD)" != "$(git -C "$repo_root" rev-parse origin/master)" ]]; then
+    echo "Production deploys must run from origin/master (check out origin/master first)." >&2; exit 1
+  fi
+fi
 sha="$(git -C "$repo_root" rev-parse --short HEAD)"
 if [[ -n "$(git -C "$repo_root" status --porcelain -- AuraLogbook.Api)" ]]; then
   sha="$sha-dirty"
@@ -134,4 +165,4 @@ dotnet publish "$repo_root/AuraLogbook.Api/AuraLogbook.Api.csproj" \
 COPYFILE_DISABLE=1 tar -C "$work/publish" --exclude '._*' --no-xattrs -czf "$work/aura-api-$release.tar.gz" .
 
 scp -q "$work/aura-api-$release.tar.gz" "$target:/tmp/"
-ssh "$target" "sudo bash -s -- deploy '$release'" <<<"$remote_script"
+ssh "$target" "sudo bash -s -- deploy $env_name '$release'" <<<"$remote_script"

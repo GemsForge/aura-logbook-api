@@ -1,17 +1,25 @@
-# systemd unit for the Aura Logbook FIT API on the OCI host (#480).
+# systemd unit for the Aura Logbook API on an OCI host (#480, #507).
 #
-# Runs the self-contained linux-arm64 publish output from the `current`
+# Written for FIT; bootstrap-host.sh renders it per environment by replacing
+# `aura-fit` with `aura-<env>` and `FIT` with the environment label, so the
+# Production copy writes only to /var/lib/aura-prod.
+#
+# Runs the self-contained linux-x64 or linux-arm64 publish output from the `current`
 # release symlink as the unprivileged `aura` user. The API listens on
 # loopback only; Cloudflare Tunnel (cloudflared) is the sole route in.
 # Writable state is limited to /var/lib/aura-fit (database, private media,
 # JSON import files); the release directory stays read-only.
 #
-# Install: sudo cp aura-api.service /etc/systemd/system/ && sudo systemctl daemon-reload
+# Install with bootstrap-host.sh rather than copying it by hand.
 
 [Unit]
 Description=Aura Logbook API (FIT)
 After=network-online.target
 Wants=network-online.target
+# A freshly bootstrapped host has neither settings nor a release yet. Skip the
+# start (unit stays inactive) instead of restarting every RestartSec forever.
+ConditionPathExists=/etc/aura-api/aura-api.env
+ConditionPathExists=/opt/aura-api/current/AuraLogbook.Api
 
 [Service]
 Type=simple
