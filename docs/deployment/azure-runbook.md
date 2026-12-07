@@ -1,4 +1,9 @@
-# Azure First-Deployment Runbook
+# Azure First-Deployment Runbook (retired)
+
+> **Retired (#494).** Aura Logbook no longer deploys to Azure. The Azure release
+> workflow (`.github/workflows/deploy.yml`) has been removed. This page is kept
+> only as history for decommissioning the Azure resources and the `prod`
+> environment secrets/variables it describes. Do not follow it for new setup.
 
 <!-- Owner-run guide for issue #449. It names settings only; never paste secret values into this file, issues, or PRs. -->
 
