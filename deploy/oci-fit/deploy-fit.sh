@@ -45,8 +45,22 @@ done
 remote_script='
 set -euo pipefail
 action="$1"; expected="$2"; release="${3:-}"
-# Hosts bootstrapped before #507 have no host-env file; they are FIT.
-host_env="$(cat /etc/aura-api/host-env 2>/dev/null || echo fit)"
+# Without a host-env file (hosts bootstrapped before #507, or a lost marker) the
+# environment is inferred from the single data directory present; otherwise refuse.
+if [[ -f /etc/aura-api/host-env ]]; then
+  host_env="$(cat /etc/aura-api/host-env)"
+elif [[ -d /var/lib/aura-fit && ! -d /var/lib/aura-prod ]]; then
+  host_env=fit
+elif [[ -d /var/lib/aura-prod && ! -d /var/lib/aura-fit ]]; then
+  host_env=prod
+else
+  host_env=""
+fi
+if [[ -z "$host_env" ]]; then
+  echo "Refusing: cannot tell this host environment (no /etc/aura-api/host-env). Re-run bootstrap-host.sh." >&2
+  rm -f "/tmp/aura-api-$release.tar.gz"
+  exit 1
+fi
 if [[ "$host_env" != "$expected" ]]; then
   echo "Refusing: this host is \"$host_env\" but --env $expected was requested." >&2
   rm -f "/tmp/aura-api-$release.tar.gz"

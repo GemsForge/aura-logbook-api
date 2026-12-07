@@ -283,8 +283,9 @@ Backups are `tar.gz` archives holding `auralogbook-fit.db` and
 
 ```bash
 sudo systemctl stop aura-api
-sudo systemctl start aura-fit-backup   # keep the current state first
+# Extract first: the safety backup below can prune the oldest archive.
 sudo tar -C /tmp -xzf /var/backups/aura-fit/aura-fit-<stamp>.tar.gz
+sudo systemctl start aura-fit-backup   # keep the current state first
 sudo rsync -a --delete /tmp/aura-fit/ /var/lib/aura-fit/ --exclude import/
 sudo chown -R aura:aura /var/lib/aura-fit && sudo rm -rf /tmp/aura-fit
 sudo systemctl start aura-api

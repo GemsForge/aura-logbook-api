@@ -42,8 +42,9 @@ here; look them up in the OCI console or Cloudflare dashboard.
 
   ```bash
   sudo systemctl stop aura-api
-  sudo systemctl start aura-prod-backup   # keep the current state first
+  # Extract first: the safety backup below can prune the oldest archive.
   sudo tar -C /tmp -xzf /var/backups/aura-prod/aura-prod-<stamp>.tar.gz
+  sudo systemctl start aura-prod-backup   # keep the current state first
   sudo rsync -a --delete /tmp/aura-prod/ /var/lib/aura-prod/ --exclude import/
   sudo chown -R aura:aura /var/lib/aura-prod && sudo rm -rf /tmp/aura-prod
   sudo systemctl start aura-api
