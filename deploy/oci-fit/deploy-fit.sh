@@ -9,7 +9,7 @@
 # names or credentials live in this repository. The remote user needs sudo.
 #
 # Release layout on the host:
-#   /opt/aura-api/releases/<git-sha>[-dirty]-<UTC stamp>/   self-contained linux-arm64 output
+#   /opt/aura-api/releases/<git-sha>[-dirty]-<UTC stamp>/   self-contained linux-x64 or linux-arm64 output
 #   /opt/aura-api/current  -> active release
 #   /opt/aura-api/previous -> release that was active before the last switch
 #
@@ -100,9 +100,18 @@ release="$sha-$(date -u +%Y%m%dT%H%M%SZ)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
+# Match the host CPU: E2.1.Micro is x86_64, A1.Flex is aarch64.
+host_arch="$(ssh "$target" uname -m)"
+case "$host_arch" in
+  x86_64) rid=linux-x64 ;;
+  aarch64) rid=linux-arm64 ;;
+  *) echo "Unsupported host architecture: $host_arch" >&2; exit 1 ;;
+esac
+echo "Publishing $rid for $host_arch host."
+
 # Self-contained so the host needs no .NET runtime; rebuild to pick up runtime patches.
 dotnet publish "$repo_root/AuraLogbook.Api/AuraLogbook.Api.csproj" \
-  -c Release -r linux-arm64 --self-contained true -o "$work/publish" --nologo
+  -c Release -r "$rid" --self-contained true -o "$work/publish" --nologo
 tar -C "$work/publish" -czf "$work/aura-api-$release.tar.gz" .
 
 scp -q "$work/aura-api-$release.tar.gz" "$target:/tmp/"

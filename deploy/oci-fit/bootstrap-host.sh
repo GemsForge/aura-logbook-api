@@ -2,9 +2,13 @@
 # One-time (idempotent) preparation of the OCI FIT host for the Aura API (#480).
 #
 # Run on the VM from a copy of deploy/oci-fit:  sudo ./bootstrap-host.sh
-# Target: Ubuntu 24.04 on an OCI Always Free VM.Standard.A1.Flex (arm64).
+# Target: Ubuntu 24.04 on an OCI Always Free VM, either VM.Standard.E2.1.Micro
+# (x86_64, 1 GB) or VM.Standard.A1.Flex (arm64). deploy-fit.sh detects the
+# architecture and publishes the matching build.
 #
 # What it does:
+#   - adds a 2 GB swap file when the host has under 2 GB of memory and no swap
+#     (keeps apt upgrades and the API from being OOM-killed on the 1 GB Micro)
 #   - applies OS updates and enables unattended security upgrades
 #   - installs sqlite3 (backups) and cloudflared (Cloudflare's apt repo)
 #   - creates the unprivileged `aura` service user
@@ -23,12 +27,27 @@ if [[ $EUID -ne 0 ]]; then
   echo "Run with sudo." >&2
   exit 1
 fi
-if [[ "$(uname -m)" != "aarch64" ]]; then
-  echo "Warning: expected an arm64 (aarch64) host; deploy-fit.sh publishes linux-arm64." >&2
-fi
+case "$(uname -m)" in
+  x86_64|aarch64) ;;
+  *) echo "Unsupported architecture $(uname -m); expected x86_64 or aarch64." >&2; exit 1 ;;
+esac
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export DEBIAN_FRONTEND=noninteractive
+
+# Low-memory hosts (E2.1.Micro has 1 GB) need swap for apt and the .NET API.
+mem_kb="$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)"
+if (( mem_kb < 2097152 )) && [[ -z "$(swapon --show=NAME --noheadings)" ]]; then
+  if [[ ! -f /swapfile ]]; then
+    fallocate -l 2G /swapfile
+    chmod 0600 /swapfile
+    mkswap /swapfile
+  fi
+  swapon /swapfile
+  grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  echo 'vm.swappiness=10' > /etc/sysctl.d/90-aura-swap.conf
+  sysctl -q --system
+fi
 
 apt-get update
 apt-get -y upgrade

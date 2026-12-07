@@ -3,15 +3,17 @@
 This runbook sets up the always-on host that runs the Aura Logbook API for the
 Cloudflare FIT environment ([#480](https://github.com/GemsForge/aura-logbook-api/issues/480),
 storage in [#482](https://github.com/GemsForge/aura-logbook-api/issues/482)).
-The host is an Oracle Cloud Infrastructure (OCI) **Always Free**
-`VM.Standard.A1.Flex` instance, chosen in the
-[first hosting pilot](../first-hosting-pilot.md). Cloudflare Pages, Access, and
+The host is an Oracle Cloud Infrastructure (OCI) **Always Free** VM, chosen in
+the [first hosting pilot](../first-hosting-pilot.md). The current FIT host is a
+`VM.Standard.E2.1.Micro` (x86_64, 1 OCPU, 1 GB) because Ampere A1 capacity was
+unavailable in US East (Ashburn); the scripts also support `VM.Standard.A1.Flex`
+(arm64) if capacity frees up. Cloudflare Pages, Access, and
 the same-origin proxy are covered by the [Cloudflare FIT runbook](cloudflare-fit.md).
 
 ```mermaid
 flowchart LR
   P[Pages Functions] -->|Access service token| T[Cloudflare Tunnel]
-  subgraph VM[OCI A1 VM - no inbound app port]
+  subgraph VM[OCI Always Free VM - no inbound app port]
     C[cloudflared service] --> API[aura-api.service<br/>127.0.0.1:5082]
     API --> D[(/var/lib/aura-fit<br/>SQLite + private media)]
     B[aura-fit-backup.timer] --> D
@@ -34,21 +36,28 @@ Files used here live in [`deploy/oci-fit/`](../../deploy/oci-fit/):
 OCI sign-up needs a card for identity verification. Stay on the Free Tier: do
 not upgrade to Pay As You Go, and pick only resources marked **Always Free**.
 
-1. Create a compartment such as `aura-fit`.
-2. **Compute → Instances → Create**:
-   - Image: **Canonical Ubuntu 24.04** (aarch64).
-   - Shape: **Ampere `VM.Standard.A1.Flex`**, 1–2 OCPU and 6–12 GB memory
-     (inside the Always Free allowance).
-   - Networking: new VCN with a public subnet and public IPv4 (needed for
-     outbound traffic and SSH).
+1. Optionally create a compartment such as `aura-fit` (the root compartment
+   also works).
+2. **Compute → Instances → Create**. Pick the **shape before the image**; the
+   image list is filtered to the selected shape's CPU architecture.
+   - Shape: **`VM.Standard.E2.1.Micro`** (Specialty and previous generation,
+     Always Free-eligible) or, when available, **Ampere `VM.Standard.A1.Flex`**
+     with 1–2 OCPU and 6–12 GB memory.
+   - Image: **Canonical Ubuntu 24.04** (not Minimal).
+   - Networking: new VCN with a public subnet. If the console will not enable
+     **Automatically assign public IPv4 address** while it is also creating the
+     subnet, create the instance first, then open **Networking → Attached
+     VNICs → (primary VNIC) → IP administration**, edit the private IP, and
+     choose **Ephemeral public IP**. The VM needs a public IP for SSH and for
+     outbound access (updates, Cloudflare Tunnel).
    - SSH: upload your public key. Keep the private key off shared storage.
    - Boot volume: default 50 GB is enough to start.
 3. In the subnet's **security list**, restrict the SSH (22/tcp) ingress source
    to your own IP address. Add **no** other ingress rules; the API is never
    exposed directly.
 4. If the console reports **Out of capacity** for A1, retry later or in another
-   availability domain. Fall back to running FIT on a workstation only as a
-   temporary measure.
+   availability domain, or use the E2.1.Micro shape. Fall back to running FIT
+   on a workstation only as a temporary measure.
 
 Record the public IP in your own `~/.ssh/config` (for example `Host aura-fit`),
 not in this repository.
@@ -63,7 +72,8 @@ scp -r deploy/oci-fit aura-fit:~/
 ssh aura-fit 'cd ~/oci-fit && sudo ./bootstrap-host.sh'
 ```
 
-The script is safe to re-run. It installs OS updates, unattended security
+The script is safe to re-run. On hosts with under 2 GB of memory it first adds
+a 2 GB swap file. It installs OS updates, unattended security
 upgrades, `sqlite3`, and `cloudflared`; creates the `aura` service user; and
 installs the API unit and backup timer. Ubuntu's OCI image keeps a host
 firewall that allows only SSH; leave it that way.
@@ -112,7 +122,8 @@ From the repository root on a workstation with the .NET 10 SDK:
 deploy/oci-fit/deploy-fit.sh aura-fit
 ```
 
-The script publishes a self-contained `linux-arm64` build (no .NET runtime is
+The script checks the host CPU over SSH and publishes a self-contained
+`linux-x64` (E2.1.Micro) or `linux-arm64` (A1) build (no .NET runtime is
 installed on the host), uploads it to a new release directory, takes a
 backup, atomically switches `/opt/aura-api/current`, restarts the API, and
 polls `http://127.0.0.1:5082/health/database` for up to 60 seconds. If the new
