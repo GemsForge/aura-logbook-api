@@ -266,6 +266,51 @@ sudo systemctl start aura-api
 Rehearse this once with synthetic FIT content (#475) and record that records,
 ownership, and linked media survive.
 
+### FIT test clients (#475)
+
+FIT has two synthetic accounts for exercising client and journal flows
+without real data. Aura has no separate "client profile" model, so each test
+client is an isolated user account:
+
+| Client | Email | State after seeding |
+| --- | --- | --- |
+| Juniper (TEST) | `juniper.test@example.test` | Onboarding not done; 5 entries over the last week |
+| Rowan (TEST) | `rowan.test@example.test` | Energy pathway onboarded; 14 entries over three weeks |
+
+Names, emails, and journal text are fictional. Every seeded entry's comment
+starts with `[FIT TEST]`. Passwords are random, generated on the host, and
+stored only in `/etc/aura-api/fit-test-accounts.json` (root, `0600`). That file
+uses the shape the developer toolbar expects, so its contents are also what the
+Pages secret `AURA_DEV_TEST_CLIENTS_JSON` holds (see
+[the developer toolbar](../development-toolbar.md)). No password is in the repository.
+
+[`deploy/oci-fit/fit-test-clients.py`](../../deploy/oci-fit/fit-test-clients.py)
+manages them through the API's normal register, onboarding, and mood endpoints
+on the loopback address. Install it once, then run it on the host:
+
+```bash
+scp deploy/oci-fit/fit-test-clients.py aura-fit:/tmp/
+ssh aura-fit 'sudo install -m 0755 /tmp/fit-test-clients.py /usr/local/sbin/aura-fit-test-clients'
+```
+
+| Task | Command (on the host) |
+| --- | --- |
+| Create accounts and sample records | `sudo aura-fit-test-clients seed` |
+| Check accounts and record counts | `sudo aura-fit-test-clients status` |
+| Remove both accounts and all their data | `sudo aura-fit-test-clients remove` |
+
+- `seed` is idempotent. It registers a missing account and skips a client that
+  already has `[FIT TEST]` entries. If the credentials file is missing, it
+  creates one with new passwords; update the Pages secret afterwards.
+- `remove` takes a FIT backup first, then deletes only the two
+  `@example.test` users. Their entries, settings, and other rows go with them
+  through the schema's `ON DELETE CASCADE` keys. It keeps the credentials file,
+  so `seed` recreates the same sign-ins.
+- To reset to the baseline, run `remove` and then `seed`.
+- The script only targets the FIT host's loopback API and database. It is not
+  part of the API, runs no startup seeding, and must never be run against
+  Production.
+
 ## Known limits
 
 - **No uptime guarantee.** Always Free has no SLA, and Oracle may reclaim
