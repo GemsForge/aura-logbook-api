@@ -5,8 +5,10 @@ on:
     paths:
       - "aura-ui/**"
       - ".github/workflows/ui-checks.yml"
+  # staging is the integration branch; master is production (see docs/story-and-delivery-workflows.md).
+  # dev stays covered until it is retired (BRANCH_CLEANUP.md still treats it as long-lived).
   push:
-    branches: [dev, master]
+    branches: [dev, staging, master]
     paths:
       - "aura-ui/**"
       - ".github/workflows/ui-checks.yml"
