@@ -1,0 +1,45 @@
+# systemd unit for the Aura Logbook FIT API on the OCI host (#480).
+#
+# Runs the self-contained linux-arm64 publish output from the `current`
+# release symlink as the unprivileged `aura` user. The API listens on
+# loopback only; Cloudflare Tunnel (cloudflared) is the sole route in.
+# Writable state is limited to /var/lib/aura-fit (database, private media,
+# JSON import files); the release directory stays read-only.
+#
+# Install: sudo cp aura-api.service /etc/systemd/system/ && sudo systemctl daemon-reload
+
+[Unit]
+Description=Aura Logbook API (FIT)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=aura
+Group=aura
+WorkingDirectory=/opt/aura-api/current
+ExecStart=/opt/aura-api/current/AuraLogbook.Api
+# Non-secret and secret settings; file is root-owned with mode 0600.
+EnvironmentFile=/etc/aura-api/aura-api.env
+Restart=always
+RestartSec=5
+# Give in-flight requests and SQLite writes time to finish on stop/restart.
+TimeoutStopSec=30
+KillSignal=SIGINT
+SyslogIdentifier=aura-api
+
+# Hardening: read-only OS and release, private /tmp, no privilege escalation.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+ReadWritePaths=/var/lib/aura-fit
+
+[Install]
+WantedBy=multi-user.target

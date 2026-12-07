@@ -19,8 +19,9 @@ on:
       - '*.sln'
       - 'Scripts/validate-database-environment.mjs'
       - '.github/workflows/database-validation.yml'
+  # staging is the integration branch; master is production. Deploys stay master-only.
   push:
-    branches: [master]
+    branches: [staging, master]
     paths:
       - 'AuraLogbook.Api/**'
       - 'AuraLogbook.Api.Tests/**'

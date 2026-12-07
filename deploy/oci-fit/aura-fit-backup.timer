@@ -1,0 +1,14 @@
+# Daily schedule for aura-fit-backup.service (#482). Persistent=true runs a
+# missed backup at the next boot if the host was down at the scheduled time.
+# Enable: sudo systemctl enable --now aura-fit-backup.timer
+
+[Unit]
+Description=Daily Aura FIT backup
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 UTC
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

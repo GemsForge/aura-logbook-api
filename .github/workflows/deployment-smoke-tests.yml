@@ -7,8 +7,9 @@ on:
       - 'Scripts/deployment-smoke-test.test.mjs'
       - '.github/workflows/deployment-smoke.yml'
       - '.github/workflows/deployment-smoke-tests.yml'
+  # staging is the integration branch; master is production.
   push:
-    branches: [master]
+    branches: [staging, master]
     paths:
       - 'Scripts/deployment-smoke-test.mjs'
       - 'Scripts/deployment-smoke-test.test.mjs'
