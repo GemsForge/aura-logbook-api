@@ -1,9 +1,13 @@
+using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
 
 namespace AuraLogbook.Api.Data.Database;
 
 public sealed class DatabaseMigrator
 {
+    /// <summary>Accepted migration file names: a three-digit order prefix, lowercase name, `.sql`.</summary>
+    private static readonly Regex MigrationFileName = new(@"^\d{3}_[a-z0-9_]+\.sql$", RegexOptions.CultureInvariant);
+
     private readonly IDbConnectionFactory _connectionFactory;
     private readonly IWebHostEnvironment _environment;
     private readonly ILogger<DatabaseMigrator> _logger;
@@ -34,6 +38,14 @@ public sealed class DatabaseMigrator
         foreach (var path in Directory.EnumerateFiles(migrationDirectory, "*.sql").OrderBy(x => x))
         {
             var name = Path.GetFileName(path);
+            // Only NNN_name.sql files are migrations. Anything else (macOS AppleDouble `._*.sql`,
+            // editor backups, stray files) is skipped so it can never be executed as SQL.
+            if (!MigrationFileName.IsMatch(name))
+            {
+                _logger.LogWarning("Skipping non-migration file {FileName} in {Directory}", name, migrationDirectory);
+                continue;
+            }
+
             if (HasApplied(connection, name))
                 continue;
 

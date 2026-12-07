@@ -84,6 +84,14 @@ secrets are intentionally not stored here; look them up in the OCI console.
   ([#481](https://github.com/GemsForge/aura-logbook-api/issues/481)).
 - After the connector install the host still listens publicly only on 22 and
   111; `cloudflared` metrics bind to loopback.
+- **UI (2026-12-07):** Pages project `aura-logbook-fit` builds `staging` (preview
+  deployments off) and is served at **`https://aura-staging.gemsforge.com`**. Access app
+  **Aura Logbook FIT UI** covers `aura-staging.gemsforge.com`, `aura-logbook-fit.pages.dev`
+  and `*.aura-logbook-fit.pages.dev`, allowing only the owner's email. The Pages
+  Functions reach the API with the `aura-logbook-fit Pages → API` service token
+  (encrypted Pages secrets; Access policy **Aura FIT Pages → API**, Service Auth).
+  Verified signed in: `/health/database` healthy with 39 migrations and `/api`
+  routes answered by the API; without sign-in every route redirects to Access.
 
 Still pending:
 
@@ -156,8 +164,17 @@ sudo install -o root -g root -m 0600 ~/aura-api.env /etc/aura-api/aura-api.env &
 ```
 
 - `ASPNETCORE_URLS` stays `http://127.0.0.1:5082`; never bind `0.0.0.0`.
-- `Cors__AllowedOrigins__0` is the Pages FIT origin (for example
-  `https://aura-fit.pages.dev`).
+- `Cors__AllowedOrigins__0` is the FIT UI origin on the owned domain,
+  `https://aura-staging.gemsforge.com`. Do not use the `*.pages.dev` address as the
+  public origin: a Bulk Redirect (`aura_fit_pages_dev_redirects`) sends
+  `aura-logbook-fit.pages.dev` there with a 301, keeping path and query.
+  Per-deployment `*.aura-logbook-fit.pages.dev` URLs are not redirected so a
+  specific build can still be checked, and they stay behind the same Access app.
+- Pages issues the custom-domain certificate over HTTP, which Access would
+  intercept. A narrow Access app, **Aura FIT UI certificate validation**, bypasses
+  only `aura-staging.gemsforge.com/.well-known/*` so validation and renewals
+  succeed; every other path still requires sign-in. Keep it while the domain is
+  in use.
 - Generate a new FIT-only `Jwt__Key` (`openssl rand -base64 48`). Use FIT
   provider keys and callbacks; never reuse Production values or data.
 - Do not paste secret values into chat, issues, logs, or commits.
