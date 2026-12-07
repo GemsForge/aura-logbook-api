@@ -18,7 +18,17 @@ Stories should include a goal, scope, definition of done, and explicit relations
 
 Branches include the issue number, for example `refactor/168-ui-lint-type-safety`.
 
-Pull requests from issue-numbered branches target `staging` and require review before merge. `staging` is the integration branch: UI checks, database validation, and deployment smoke script tests run on every push to it. Changes reach `master` (production) only through a reviewed promotion pull request from `staging` to `master`. A hotfix merged directly into `master` must be merged back into `staging` so the two branches do not diverge. PR bodies should include `Closes #issue`; GitHub only applies closing keywords when a PR merges into the default branch (`master`), so issues delivered through `staging` stay open until the promotion PR merges or are closed manually. PR creation and merging remain separate authorized steps.
+Pull requests from issue-numbered branches target `staging` and require review before merge. `staging` is the integration branch: UI checks, database validation, and deployment smoke script tests run on every push to it.
+
+Changes reach `master` (production) only through a promotion story. The shared branch policy accepts pull requests only from `<type>/<issue-number>-<short-description>` branches, so `staging` itself cannot be the head of a promotion pull request. To promote:
+
+1. Create a promotion story, for example `chore(release): promote staging to master`, that lists the issues being promoted.
+2. Cut `chore/<issue>-promote-staging` from the current `staging` tip and open a pull request into `master` that references that story.
+3. After the promotion merges, confirm `staging` and `master` point at equivalent trees.
+
+A hotfix merged directly into `master` must be merged back into `staging` so the two branches do not diverge.
+
+PR bodies should include `Closes #issue`. GitHub applies closing keywords only when a pull request merges into the repository's **default branch**. While `staging` is the default branch, an issue closes when its pull request merges into `staging`, which means integrated, not yet in production; the promotion story tracks production release. If the default branch is changed back to `master`, issues instead stay open until the promotion merges. PR creation and merging remain separate authorized steps.
 
 ## Commit policy
 

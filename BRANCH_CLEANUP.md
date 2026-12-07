@@ -16,7 +16,7 @@ git branch -r -vv
 
 `git fetch --prune` removes only local remote-tracking references for branches that have already been deleted on the remote. It does not delete live branches on GitHub.
 
-Do not remove `master`, `dev`, the branch currently checked out, or a branch checked out in any worktree. Resolve or preserve worktree contents before removing a worktree; branch cleanup alone is not permission to discard a worktree.
+Do not remove `master`, `staging` (the integration branch), `dev`, the branch currently checked out, or a branch checked out in any worktree. Resolve or preserve worktree contents before removing a worktree; branch cleanup alone is not permission to discard a worktree.
 
 ## 2. Verify each local branch
 
