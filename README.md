@@ -211,6 +211,7 @@ Manual smoke test: run `npm run dev`, open the UI and Swagger URLs above, exerci
 - [Repository issue and pull-request workflow](.github/ISSUE_WORKFLOW.md)
 - [Cloudflare FIT hosting and Access-protected API proxy](docs/deployment/cloudflare-fit.md)
 - [OCI FIT API host runbook](docs/deployment/oci-fit-host.md)
+- [OCI Production API host runbook](docs/deployment/oci-prod-host.md)
 
 ## License
 

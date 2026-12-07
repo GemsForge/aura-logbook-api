@@ -1,0 +1,51 @@
+# OCI Production API host
+
+Production runs the same way as FIT ([OCI FIT host runbook](oci-fit-host.md)),
+on its own Always Free VM, Tunnel, Access apps, database, and secrets
+([#507](https://github.com/GemsForge/aura-logbook-api/issues/507)). This page
+lists only what differs; follow the FIT runbook for the shared steps and
+operations, adding `--env prod` wherever a script takes it.
+
+Public and home IP addresses, OCIDs, and secrets are intentionally not stored
+here; look them up in the OCI console or Cloudflare dashboard.
+
+## Rules that differ from FIT
+
+- **Environment marker.** `sudo ./bootstrap-host.sh prod` writes `prod` to
+  `/etc/aura-api/host-env`. Every per-environment name follows from it:
+  `/var/lib/aura-prod`, `/var/backups/aura-prod`, `aura-prod-backup.{service,timer}`,
+  `/usr/local/sbin/aura-prod-backup`. A host cannot be re-bootstrapped as the
+  other environment.
+- **Deploys.** `deploy/oci-fit/deploy-fit.sh aura-prod --env prod` runs only
+  from a clean checkout of `origin/master`, and the host refuses any `--env`
+  that does not match its marker. Rollback is
+  `deploy/oci-fit/deploy-fit.sh aura-prod --env prod --rollback`.
+- **Settings.** Fill `/etc/aura-api/aura-api.env` from
+  [`aura-api.prod.env.example`](../../deploy/oci-fit/aura-api.prod.env.example):
+  `ASPNETCORE_ENVIRONMENT=Production`, database
+  `/var/lib/aura-prod/auralogbook-prod.db`, CORS origin
+  `https://aura.gemsforge.com`, and a new `Jwt__Key` generated on the host.
+  The API refuses to start in Production with a DEV or FIT database file.
+- **No test data.** Production starts with an empty database. Test clients
+  are FIT-only: `fit-test-clients.py` refuses to run on a host marked `prod`,
+  and the Production Pages build does not enable the developer toolbar.
+- **Health check.** `/health/database` returns only `{"status":"healthy"}` in
+  Production (no environment name or migration count).
+- **Access.** Until Google sign-in is approved
+  ([#476](https://github.com/GemsForge/aura-logbook-api/issues/476)), the UI at
+  `aura.gemsforge.com` is limited to the owner's email by Cloudflare Access,
+  and the API hostname admits only the Production Pages service token.
+
+## Current Production host
+
+| Item | Value |
+| --- | --- |
+| Tenancy / region | Same OCI tenancy as FIT, US East (Ashburn), AD-2 |
+| Instance | `aura-prod`, launched 2026-12-07 |
+| Shape | `VM.Standard.E2.1.Micro` (Always Free, x86_64, 1 GB); Ampere A1 was out of capacity |
+| Image | Canonical Ubuntu 24.04 (24.04.5 LTS) |
+| Network | FIT's VCN and public subnet; same security list (SSH from the operator's IP only, no other ingress) |
+| SSH | `ubuntu` via alias `aura-prod`, dedicated key `~/.ssh/aura_prod_ed25519` (comment `aura-prod-oci`) |
+
+The shared security list means one SSH rule covers both hosts. When the
+operator's IP changes, update that single rule.
