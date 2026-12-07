@@ -43,8 +43,10 @@ switch_to() { ln -sfn "$1" "$root/current.tmp" && mv -T "$root/current.tmp" "$ro
 if [[ "$action" == rollback ]]; then
   prev="$(readlink -e "$root/previous" 2>/dev/null || true)"
   [[ -n "$prev" && -d "$prev" ]] || { echo "No previous release recorded." >&2; exit 1; }
-  cur="$(readlink -f "$root/current")"
-  switch_to "$prev"; ln -sfn "$cur" "$root/previous"
+  # -e: a missing `current` yields "", so `previous` never points at the `current` link itself.
+  cur="$(readlink -e "$root/current" 2>/dev/null || true)"
+  switch_to "$prev"
+  [[ -n "$cur" ]] && ln -sfn "$cur" "$root/previous"
   systemctl restart aura-api
   health && echo "Rolled back to $(basename "$prev")." || { echo "Rolled-back release is not healthy; check: journalctl -u aura-api" >&2; exit 1; }
   exit 0
@@ -63,11 +65,13 @@ systemctl start aura-fit-backup.service
 # previous release instead of a self-referencing path.
 old="$(readlink -e "$root/current" 2>/dev/null || true)"
 switch_to "$dest"
-[[ -n "$old" ]] && ln -sfn "$old" "$root/previous"
 systemctl restart aura-api
 
 if health; then
   echo "Release $release is healthy."
+  # Record `previous` only after the new release is healthy, so a failed deploy
+  # leaves the existing rollback target untouched.
+  if [[ -n "$old" ]]; then ln -sfn "$old" "$root/previous"; fi
   # Keep the five newest releases plus whatever current/previous point to.
   keep_cur="$(readlink -f "$root/current")"; keep_prev="$(readlink -e "$root/previous" 2>/dev/null || true)"
   ls -1dt "$root"/releases/*/ | tail -n +6 | while read -r dir; do
@@ -81,7 +85,16 @@ echo "Release $release failed its health check." >&2
 if [[ -n "$old" ]]; then
   switch_to "$old"; systemctl restart aura-api
   health && echo "Restored previous release $(basename "$old")." >&2
+else
+  # First deploy: nothing to restore. Stop the service rather than leave systemd
+  # crash-looping the broken build, and drop the `current` link to it.
+  systemctl stop aura-api
+  rm -f "$root/current"
+  echo "No earlier release; aura-api is stopped." >&2
 fi
+# The failed release is no longer referenced; remove it so it does not count
+# toward the kept releases. Its logs stay in the journal.
+rm -rf -- "$dest"
 echo "Inspect: sudo journalctl -u aura-api -n 200" >&2
 exit 1
 '
