@@ -16,6 +16,7 @@ This index separates current project guidance from preserved historical material
 | First no-cost hosting pilot, free-tier tradeoffs, and staging domains | [☁️ First hosting pilot](first-hosting-pilot.md) |
 | Post-deployment API and UI smoke check | [Deployment smoke check](deployment/post-deploy-smoke.md) |
 | Cloudflare FIT web hosting and protected API proxy | [Cloudflare FIT hosting](deployment/cloudflare-fit.md) |
+| OCI FIT API host: service, Tunnel connector, deploy, backups | [OCI FIT API host](deployment/oci-fit-host.md) |
 
 ## Product and experience guidance
 

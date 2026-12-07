@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# Publish the Aura API to the OCI FIT host, or roll back to the previous release (#480).
+#
+# Usage (from the repository root on a workstation with the .NET SDK and SSH access):
+#   deploy/oci-fit/deploy-fit.sh <ssh-target>             # build, upload, switch, verify
+#   deploy/oci-fit/deploy-fit.sh <ssh-target> --rollback  # switch back to the previous release
+#
+# <ssh-target> is e.g. ubuntu@<vm-address> or an ~/.ssh/config alias; no host
+# names or credentials live in this repository. The remote user needs sudo.
+#
+# Release layout on the host:
+#   /opt/aura-api/releases/<git-sha>[-dirty]-<UTC stamp>/   self-contained linux-arm64 output
+#   /opt/aura-api/current  -> active release
+#   /opt/aura-api/previous -> release that was active before the last switch
+#
+# A deploy backs up FIT data first, switches `current` atomically, restarts the
+# API, and polls the loopback /health/database route. If the API does not
+# become healthy, the script switches back to the previous release and exits
+# non-zero. Data is never restored automatically; see docs/deployment/oci-fit-host.md.
+set -euo pipefail
+
+target="${1:-}"
+mode="${2:-deploy}"
+if [[ -z "$target" || ( "$mode" != "deploy" && "$mode" != "--rollback" ) ]]; then
+  echo "Usage: $0 <ssh-target> [--rollback]" >&2
+  exit 2
+fi
+
+# Runs on the host as root. $1 = action (deploy|rollback), $2 = release id.
+remote_script='
+set -euo pipefail
+action="$1"; release="${2:-}"
+root=/opt/aura-api
+health() {
+  for _ in $(seq 1 30); do
+    if curl -fsS --max-time 3 http://127.0.0.1:5082/health/database >/dev/null; then return 0; fi
+    sleep 2
+  done
+  return 1
+}
+switch_to() { ln -sfn "$1" "$root/current.tmp" && mv -T "$root/current.tmp" "$root/current"; }
+
+if [[ "$action" == rollback ]]; then
+  prev="$(readlink -f "$root/previous" 2>/dev/null || true)"
+  [[ -n "$prev" && -d "$prev" ]] || { echo "No previous release recorded." >&2; exit 1; }
+  cur="$(readlink -f "$root/current")"
+  switch_to "$prev"; ln -sfn "$cur" "$root/previous"
+  systemctl restart aura-api
+  health && echo "Rolled back to $(basename "$prev")." || { echo "Rolled-back release is not healthy; check: journalctl -u aura-api" >&2; exit 1; }
+  exit 0
+fi
+
+[[ -f /etc/aura-api/aura-api.env ]] || { echo "Missing /etc/aura-api/aura-api.env" >&2; exit 1; }
+dest="$root/releases/$release"
+mkdir -p "$dest"
+tar -C "$dest" -xzf "/tmp/aura-api-$release.tar.gz"
+rm -f "/tmp/aura-api-$release.tar.gz"
+chown -R root:root "$dest"; chmod -R go-w "$dest"; chmod 0755 "$dest/AuraLogbook.Api"
+
+systemctl start aura-fit-backup.service
+
+old="$(readlink -f "$root/current" 2>/dev/null || true)"
+switch_to "$dest"
+[[ -n "$old" ]] && ln -sfn "$old" "$root/previous"
+systemctl restart aura-api
+
+if health; then
+  echo "Release $release is healthy."
+  # Keep the five newest releases plus whatever current/previous point to.
+  keep_cur="$(readlink -f "$root/current")"; keep_prev="$(readlink -f "$root/previous" 2>/dev/null || true)"
+  ls -1dt "$root"/releases/*/ | tail -n +6 | while read -r dir; do
+    dir="${dir%/}"
+    [[ "$dir" == "$keep_cur" || "$dir" == "$keep_prev" ]] || rm -rf -- "$dir"
+  done
+  exit 0
+fi
+
+echo "Release $release failed its health check." >&2
+if [[ -n "$old" ]]; then
+  switch_to "$old"; systemctl restart aura-api
+  health && echo "Restored previous release $(basename "$old")." >&2
+fi
+echo "Inspect: sudo journalctl -u aura-api -n 200" >&2
+exit 1
+'
+
+if [[ "$mode" == "--rollback" ]]; then
+  ssh "$target" "sudo bash -s -- rollback" <<<"$remote_script"
+  exit $?
+fi
+
+repo_root="$(git rev-parse --show-toplevel)"
+sha="$(git -C "$repo_root" rev-parse --short HEAD)"
+if [[ -n "$(git -C "$repo_root" status --porcelain -- AuraLogbook.Api)" ]]; then
+  sha="$sha-dirty"
+  echo "Warning: AuraLogbook.Api has uncommitted changes; release is marked -dirty." >&2
+fi
+release="$sha-$(date -u +%Y%m%dT%H%M%SZ)"
+
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
+# Self-contained so the host needs no .NET runtime; rebuild to pick up runtime patches.
+dotnet publish "$repo_root/AuraLogbook.Api/AuraLogbook.Api.csproj" \
+  -c Release -r linux-arm64 --self-contained true -o "$work/publish" --nologo
+tar -C "$work/publish" -czf "$work/aura-api-$release.tar.gz" .
+
+scp -q "$work/aura-api-$release.tar.gz" "$target:/tmp/"
+ssh "$target" "sudo bash -s -- deploy '$release'" <<<"$remote_script"

@@ -99,10 +99,11 @@ replace Aura login or authorize access to another user's records.
    identity and accepts the Pages Function. Do not expose the API publicly to
    satisfy a health check.
 
-As of the current repo baseline, the API targets .NET 9. Verify the current
-runtime support policy before exposing FIT publicly; use the supported-runtime
-upgrade work as a prerequisite where needed. Do not silently expose an
-unsupported runtime.
+The API targets .NET 10 (LTS). The selected FIT host is an OCI Always Free
+Arm VM running a self-contained `linux-arm64` publish; follow the [OCI FIT API
+host runbook](oci-fit-host.md) for VM creation, the hardened service, Tunnel
+connector, deploy/rollback, and backups. Re-check runtime support before
+exposing FIT and redeploy after .NET servicing releases.
 
 ## FIT data and test clients
 

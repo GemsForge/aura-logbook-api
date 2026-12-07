@@ -1,0 +1,196 @@
+# OCI FIT API host
+
+This runbook sets up the always-on host that runs the Aura Logbook API for the
+Cloudflare FIT environment ([#480](https://github.com/GemsForge/aura-logbook-api/issues/480),
+storage in [#482](https://github.com/GemsForge/aura-logbook-api/issues/482)).
+The host is an Oracle Cloud Infrastructure (OCI) **Always Free**
+`VM.Standard.A1.Flex` instance, chosen in the
+[first hosting pilot](../first-hosting-pilot.md). Cloudflare Pages, Access, and
+the same-origin proxy are covered by the [Cloudflare FIT runbook](cloudflare-fit.md).
+
+```mermaid
+flowchart LR
+  P[Pages Functions] -->|Access service token| T[Cloudflare Tunnel]
+  subgraph VM[OCI A1 VM - no inbound app port]
+    C[cloudflared service] --> API[aura-api.service<br/>127.0.0.1:5082]
+    API --> D[(/var/lib/aura-fit<br/>SQLite + private media)]
+    B[aura-fit-backup.timer] --> D
+  end
+  T --> C
+```
+
+Files used here live in [`deploy/oci-fit/`](../../deploy/oci-fit/):
+
+| File | Purpose |
+| --- | --- |
+| `bootstrap-host.sh` | One-time host preparation (packages, `aura` user, directories, units). |
+| `aura-api.service` | Hardened systemd unit; loopback-only API as the `aura` user. |
+| `aura-api.env.example` | Template for `/etc/aura-api/aura-api.env` (FIT settings and secrets). |
+| `backup-fit.sh`, `aura-fit-backup.{service,timer}` | Daily online backup of database + media as one archive. |
+| `deploy-fit.sh` | Workstation script: publish, upload, switch, health-check, auto-revert; `--rollback`. |
+
+## 1. Create the VM (owner, in the OCI console)
+
+OCI sign-up needs a card for identity verification. Stay on the Free Tier: do
+not upgrade to Pay As You Go, and pick only resources marked **Always Free**.
+
+1. Create a compartment such as `aura-fit`.
+2. **Compute → Instances → Create**:
+   - Image: **Canonical Ubuntu 24.04** (aarch64).
+   - Shape: **Ampere `VM.Standard.A1.Flex`**, 1–2 OCPU and 6–12 GB memory
+     (inside the Always Free allowance).
+   - Networking: new VCN with a public subnet and public IPv4 (needed for
+     outbound traffic and SSH).
+   - SSH: upload your public key. Keep the private key off shared storage.
+   - Boot volume: default 50 GB is enough to start.
+3. In the subnet's **security list**, restrict the SSH (22/tcp) ingress source
+   to your own IP address. Add **no** other ingress rules; the API is never
+   exposed directly.
+4. If the console reports **Out of capacity** for A1, retry later or in another
+   availability domain. Fall back to running FIT on a workstation only as a
+   temporary measure.
+
+Record the public IP in your own `~/.ssh/config` (for example `Host aura-fit`),
+not in this repository.
+
+## 2. Prepare the host
+
+```bash
+scp -r deploy/oci-fit aura-fit:~/
+```
+
+```bash
+ssh aura-fit 'cd ~/oci-fit && sudo ./bootstrap-host.sh'
+```
+
+The script is safe to re-run. It installs OS updates, unattended security
+upgrades, `sqlite3`, and `cloudflared`; creates the `aura` service user; and
+installs the API unit and backup timer. Ubuntu's OCI image keeps a host
+firewall that allows only SSH; leave it that way.
+
+## 3. Configure FIT settings and secrets
+
+Copy `aura-api.env.example`, fill it **on the host**, and install it root-only:
+
+```bash
+ssh aura-fit
+cp ~/oci-fit/aura-api.env.example ~/aura-api.env && nano ~/aura-api.env
+sudo install -o root -g root -m 0600 ~/aura-api.env /etc/aura-api/aura-api.env && shred -u ~/aura-api.env
+```
+
+- `ASPNETCORE_URLS` stays `http://127.0.0.1:5082`; never bind `0.0.0.0`.
+- `Cors__AllowedOrigins__0` is the Pages FIT origin (for example
+  `https://aura-fit.pages.dev`).
+- Generate a new FIT-only `Jwt__Key` (`openssl rand -base64 48`). Use FIT
+  provider keys and callbacks; never reuse Production values or data.
+- Do not paste secret values into chat, issues, logs, or commits.
+
+The database file and media directory are created on first start under
+`/var/lib/aura-fit`, which is the only path the service may write.
+
+## 4. Connect the Tunnel
+
+Create a remotely managed Tunnel named `aura-api-fit` in Cloudflare Zero Trust
+with a public hostname such as `aura-api-fit.gemsforge.com` →
+`http://127.0.0.1:5082`, and protect that hostname with an Access application
+whose only policy is **Service Auth** for the Pages FIT service token (see the
+[Cloudflare FIT runbook](cloudflare-fit.md#api-host-and-data)). Then install
+the connector with the token Cloudflare shows once:
+
+```bash
+ssh aura-fit 'sudo cloudflared service install <tunnel-token>'
+```
+
+Type the token on the host only. `cloudflared` runs as its own systemd service
+and reconnects after reboots.
+
+## 5. Deploy the API
+
+From the repository root on a workstation with the .NET 10 SDK:
+
+```bash
+deploy/oci-fit/deploy-fit.sh aura-fit
+```
+
+The script publishes a self-contained `linux-arm64` build (no .NET runtime is
+installed on the host), uploads it to a new release directory, takes a
+backup, atomically switches `/opt/aura-api/current`, restarts the API, and
+polls `http://127.0.0.1:5082/health/database` for up to 60 seconds. If the new
+release is unhealthy it switches back to the previous one and exits non-zero.
+The five newest releases are kept.
+
+Because the build is self-contained, .NET security patches arrive by
+redeploying with an updated SDK. Re-deploy after each .NET servicing release.
+
+## 6. Verify (evidence for #480 and #482)
+
+```bash
+ssh aura-fit 'systemctl is-active aura-api cloudflared && curl -fsS http://127.0.0.1:5082/health/database'
+```
+
+```bash
+ssh aura-fit 'sudo ss -ltnp | grep 5082'
+```
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://aura-api-fit.gemsforge.com/health/database
+```
+
+Expected: both services `active`, health `healthy`, the listener bound to
+`127.0.0.1:5082` only, and the direct tunnel-hostname request **denied** by
+Access (a `302`/`403`, never `200`) because it has no service token. Then
+confirm the full path through the Pages `/health/database` route as described
+in the Cloudflare FIT runbook, reboot the VM (`sudo reboot`), and confirm the
+API, tunnel, synthetic FIT records, and media come back.
+
+## Operations
+
+| Task | Command (on the host) |
+| --- | --- |
+| Status | `systemctl status aura-api cloudflared` |
+| API logs | `sudo journalctl -u aura-api -n 200 --no-pager` |
+| Tunnel logs | `sudo journalctl -u cloudflared -n 200 --no-pager` |
+| Restart API | `sudo systemctl restart aura-api` |
+| Backup now | `sudo systemctl start aura-fit-backup` |
+| List backups | `sudo ls -lh /var/backups/aura-fit` |
+| Active release | `readlink -f /opt/aura-api/current` |
+
+Roll back the API code from a workstation:
+
+```bash
+deploy/oci-fit/deploy-fit.sh aura-fit --rollback
+```
+
+Code rollback never touches data. Migrations run forward only, so if a
+release applied a migration, check [database recovery](../database-recovery.md)
+before rolling back across it.
+
+### Restore FIT data from a backup
+
+Backups are `tar.gz` archives holding `auralogbook-fit.db` and
+`private-media/` together. Restore both as one set:
+
+```bash
+sudo systemctl stop aura-api
+sudo systemctl start aura-fit-backup   # keep the current state first
+sudo tar -C /tmp -xzf /var/backups/aura-fit/aura-fit-<stamp>.tar.gz
+sudo rsync -a --delete /tmp/aura-fit/ /var/lib/aura-fit/ --exclude import/
+sudo chown -R aura:aura /var/lib/aura-fit && sudo rm -rf /tmp/aura-fit
+sudo systemctl start aura-api
+```
+
+Rehearse this once with synthetic FIT content (#475) and record that records,
+ownership, and linked media survive.
+
+## Known limits
+
+- **No uptime guarantee.** Always Free has no SLA, and Oracle may reclaim
+  instances that stay idle (very low CPU, network, and memory use over seven
+  days). Keep backups and be ready to rebuild from this runbook.
+- **Backups live on the same VM** until an off-host copy is added (OCI Object
+  Storage or another owner-controlled location; tracked under #482). Losing the
+  VM or account loses local archives.
+- **One API process.** SQLite has a single writer; do not run replicas.
+- **Client IP.** Behind the Tunnel the API sees `127.0.0.1` as the caller, so
+  per-IP throttling (for example password recovery) treats all callers as one
+  until forwarded-header handling is added for the Tunnel.
