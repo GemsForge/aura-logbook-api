@@ -5,8 +5,9 @@ on:
     paths:
       - "aura-ui/**"
       - ".github/workflows/ui-checks.yml"
+  # staging is the integration branch; master is production (see docs/story-and-delivery-workflows.md).
   push:
-    branches: [dev, master]
+    branches: [staging, master]
     paths:
       - "aura-ui/**"
       - ".github/workflows/ui-checks.yml"

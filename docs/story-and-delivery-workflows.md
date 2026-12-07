@@ -1,6 +1,6 @@
 # Aura Logbook issue and pull request workflow
 
-The working issue is the source of truth for scope, labels, milestone, assignee, and native issue relationships. The delivery path is issue branch → reviewed pull request → `master`.
+The working issue is the source of truth for scope, labels, milestone, assignee, and native issue relationships. The delivery path is issue branch → reviewed pull request → `staging` → promotion pull request → `master`.
 
 ## Story format
 
@@ -16,7 +16,9 @@ Stories should include a goal, scope, definition of done, and explicit relations
 
 ## Branches and pull requests
 
-Branches include the issue number, for example `refactor/168-ui-lint-type-safety`.\n\nPull requests from issue-numbered branches target `master` and require review before merge. PR bodies should include `Closes #issue` when merging the PR should close the working issue. PR creation and merging remain separate authorized steps.
+Branches include the issue number, for example `refactor/168-ui-lint-type-safety`.
+
+Pull requests from issue-numbered branches target `staging` and require review before merge. `staging` is the integration branch: UI checks, database validation, and deployment smoke script tests run on every push to it. Changes reach `master` (production) only through a reviewed promotion pull request from `staging` to `master`. A hotfix merged directly into `master` must be merged back into `staging` so the two branches do not diverge. PR bodies should include `Closes #issue`; GitHub only applies closing keywords when a PR merges into the default branch (`master`), so issues delivered through `staging` stay open until the promotion PR merges or are closed manually. PR creation and merging remain separate authorized steps.
 
 ## Commit policy
 
