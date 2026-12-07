@@ -20,5 +20,8 @@
   <ItemGroup>
     <!-- #365: ship the curated reflection source with the API so startup import works after publish. -->
     <None Include="..\aura-ui\data\aura_logbook_mood_combinations.json" Link="Data\aura_logbook_mood_combinations.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- #480: DatabaseMigrator reads ordered *.sql files from <content root>/Data/Database/Migrations,
+         so they must ship with build and publish output or a deployed API cannot start. -->
+    <None Update="Data\Database\Migrations\*.sql" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

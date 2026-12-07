@@ -41,7 +41,7 @@ health() {
 switch_to() { ln -sfn "$1" "$root/current.tmp" && mv -T "$root/current.tmp" "$root/current"; }
 
 if [[ "$action" == rollback ]]; then
-  prev="$(readlink -f "$root/previous" 2>/dev/null || true)"
+  prev="$(readlink -e "$root/previous" 2>/dev/null || true)"
   [[ -n "$prev" && -d "$prev" ]] || { echo "No previous release recorded." >&2; exit 1; }
   cur="$(readlink -f "$root/current")"
   switch_to "$prev"; ln -sfn "$cur" "$root/previous"
@@ -59,7 +59,9 @@ chown -R root:root "$dest"; chmod -R go-w "$dest"; chmod 0755 "$dest/AuraLogbook
 
 systemctl start aura-fit-backup.service
 
-old="$(readlink -f "$root/current" 2>/dev/null || true)"
+# readlink -e (not -f) so a first deploy, with no `current` link yet, records no
+# previous release instead of a self-referencing path.
+old="$(readlink -e "$root/current" 2>/dev/null || true)"
 switch_to "$dest"
 [[ -n "$old" ]] && ln -sfn "$old" "$root/previous"
 systemctl restart aura-api
@@ -67,7 +69,7 @@ systemctl restart aura-api
 if health; then
   echo "Release $release is healthy."
   # Keep the five newest releases plus whatever current/previous point to.
-  keep_cur="$(readlink -f "$root/current")"; keep_prev="$(readlink -f "$root/previous" 2>/dev/null || true)"
+  keep_cur="$(readlink -f "$root/current")"; keep_prev="$(readlink -e "$root/previous" 2>/dev/null || true)"
   ls -1dt "$root"/releases/*/ | tail -n +6 | while read -r dir; do
     dir="${dir%/}"
     [[ "$dir" == "$keep_cur" || "$dir" == "$keep_prev" ]] || rm -rf -- "$dir"
