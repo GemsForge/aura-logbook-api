@@ -45,7 +45,7 @@ secrets are intentionally not stored here; look them up in the OCI console.
 | Image | Canonical Ubuntu 24.04 (24.04.5 LTS) |
 | Boot volume | Default, about 46.6 GB, in-transit encryption enabled |
 | VCN / subnet | `vcn-20261207-0156` (`10.0.0.0/16`), public `subnet-20261207-0156` (`10.0.0.0/24`), both created by the instance wizard |
-| Addresses | Private `10.0.0.33`; ephemeral public IPv4 on the primary VNIC (in the OCI console and the operator's `~/.ssh/config` `Host aura-fit` entry) |
+| Addresses | Private `10.0.0.33`; ephemeral public IPv4 on the primary VNIC (in the OCI console and the operator's `~/.ssh/config` `Host aura-fit-direct` break-glass entry) |
 | SSH | `ubuntu` via alias `aura-fit`, dedicated ed25519 key `~/.ssh/aura_fit_ed25519` (comment `aura-fit-oci`) on the operator workstation; through Cloudflare Tunnel at `aura-ssh-fit.gemsforge.com` ([SSH access](oci-ssh-access.md)) |
 
 - **Why Micro:** Ampere `VM.Standard.A1.Flex` returned **Out of capacity** in
@@ -211,15 +211,16 @@ ssh aura-fit 'sudo cloudflared service install <tunnel-token>'
 Type the token on the host only. `cloudflared` runs as its own systemd service
 and reconnects after reboots.
 
-Add the SSH route to the same tunnel (`aura-ssh-fit.gemsforge.com` →
-`ssh://localhost:22`, behind its own Access application) and switch the
-`aura-fit` alias to it as described in [SSH access](oci-ssh-access.md).
-
 Create the Access application **before** the public hostname, with no policy
 at first, so the hostname is never reachable unauthenticated. Pasting the
 install command leaves the token in shell history; clear it afterwards
 (`history -c && rm -f ~/.bash_history`). If the token was ever exposed, refresh
 it on the tunnel's page in the dashboard and re-run the install command.
+
+Then add the SSH route to the same tunnel. Create its Access application
+(owner email only) **first**, then the public hostname
+`aura-ssh-fit.gemsforge.com` → `ssh://localhost:22`, and switch the `aura-fit`
+alias to it as described in [SSH access](oci-ssh-access.md).
 
 ## 5. Deploy the API
 

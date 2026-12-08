@@ -44,7 +44,7 @@ Host aura-fit
   User ubuntu
   IdentityFile ~/.ssh/aura_fit_ed25519
   IdentitiesOnly yes
-  ProxyCommand /opt/homebrew/bin/cloudflared access ssh --hostname %h
+  ProxyCommand cloudflared access ssh --hostname %h
 
 Host aura-prod
   HostName aura-ssh-prod.gemsforge.com
@@ -52,9 +52,27 @@ Host aura-prod
   User ubuntu
   IdentityFile ~/.ssh/aura_prod_ed25519
   IdentitiesOnly yes
-  ProxyCommand /opt/homebrew/bin/cloudflared access ssh --hostname %h
+  ProxyCommand cloudflared access ssh --hostname %h
+
+# Break-glass only: direct SSH, which works only while a temporary
+# port 22 rule exists in the OCI security list (see Break-glass access).
+Host aura-fit-direct
+  HostName <fit-public-ip>
+  User ubuntu
+  IdentityFile ~/.ssh/aura_fit_ed25519
+  IdentitiesOnly yes
+
+Host aura-prod-direct
+  HostName <prod-public-ip>
+  User ubuntu
+  IdentityFile ~/.ssh/aura_prod_ed25519
+  IdentitiesOnly yes
 ```
 
+- `ProxyCommand` runs `cloudflared` from your `PATH`. If SSH cannot find it,
+  use the full path from `which cloudflared` (for example
+  `/opt/homebrew/bin/cloudflared` on Apple Silicon or `/usr/local/bin/cloudflared`
+  on Intel Macs and many Linux installs).
 - `HostKeyAlias` reuses the host keys already in `~/.ssh/known_hosts` from the
   direct connection, so SSH still verifies each server's identity. On a new
   workstation, drop the line and confirm the fingerprint on first connect
@@ -80,15 +98,21 @@ can reach; `cloudflared` only makes outbound connections.
 
 Use this when the tunnel, `cloudflared`, or Cloudflare Access is unavailable:
 
-1. **OCI console:** open the instance and use **Cloud Shell connection** or the
-   **Console connection** (serial console) to get a shell without public SSH.
-2. **Temporary SSH rule:** in the VCN's Default Security List, add a stateful
-   ingress rule for TCP destination port 22 from your current public IPv4 as a
-   `/32` (`curl -4 -s https://ifconfig.me`), with a description that says it is
-   temporary and dated. Keep `aura-fit-direct` / `aura-prod-direct` entries in
-   `~/.ssh/config` that use the public IP directly, connect, fix the tunnel
+1. **Temporary SSH rule (primary path):** in the OCI console, open the VCN's
+   Default Security List and add a stateful ingress rule for TCP destination
+   port 22 from your current public IPv4 as a `/32`
+   (`curl -4 -s https://ifconfig.me`), with a description that says it is
+   temporary and dated. Connect with the `aura-fit-direct` / `aura-prod-direct`
+   aliases from [Workstation setup](#workstation-setup), fix the tunnel
    (`sudo systemctl restart cloudflared`,
    `sudo journalctl -u cloudflared -n 200 --no-pager`), then **remove the rule**.
+   This needs only the OCI console and your SSH key; used on 2026-12-08 for #516.
+2. **Serial console (last resort):** the instance's **Console connection** (also
+   opened through **Cloud Shell connection**) gives a login prompt, not an
+   SSH-key login. The Ubuntu image's `ubuntu` user has no password, so this
+   works only if a local console password was set on the host beforehand and is
+   kept in your password manager (never in this repository). Without one, use
+   option 1.
 
 ## Verify
 
@@ -98,4 +122,6 @@ ssh aura-prod 'systemctl is-active aura-api cloudflared'
 ```
 
 From a workstation, a direct TCP connection to either host's public IP on port
-22 should time out (`nc -vz -w 10 <public-ip> 22`). Do not record the IP.
+22 should time out. On macOS use `nc -vz -G 10 <public-ip> 22` (BSD `nc -w`
+does not limit the connect wait); on Linux use `timeout 15 nc -vz <public-ip> 22`.
+Do not record the IP.

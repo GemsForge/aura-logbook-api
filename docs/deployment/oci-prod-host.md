@@ -79,7 +79,7 @@ here; look them up in the OCI console or Cloudflare dashboard.
 | Instance | `aura-prod`, launched 2026-12-07 |
 | Shape | `VM.Standard.E2.1.Micro` (Always Free, x86_64, 1 GB); Ampere A1 was out of capacity |
 | Image | Canonical Ubuntu 24.04 (24.04.5 LTS) |
-| Network | FIT's VCN and public subnet; same security list (no SSH or other ingress since #516) |
+| Network | FIT's VCN and public subnet; same security list (since #516 no SSH ingress; ICMP only) |
 | SSH | `ubuntu` via alias `aura-prod`, dedicated key `~/.ssh/aura_prod_ed25519` (comment `aura-prod-oci`); through Cloudflare Tunnel at `aura-ssh-prod.gemsforge.com` ([SSH access](oci-ssh-access.md)) |
 
 Both hosts share one security list. SSH reaches them only through their
