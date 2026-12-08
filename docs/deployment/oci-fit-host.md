@@ -281,7 +281,9 @@ Roll back the API code from a workstation:
 deploy/oci-fit/deploy-fit.sh aura-fit --rollback
 ```
 
-Code rollback never touches data. Migrations run forward only, so if a
+Code rollback does not restore data, but the previous release starts against
+the live database: it runs its migration check and re-imports its own curated
+reflections. Migrations run forward only, so if a
 release applied a migration, check [database recovery](../database-recovery.md)
 before rolling back across it.
 
