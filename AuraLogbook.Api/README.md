@@ -34,6 +34,7 @@ The `http` launch profile uses the Development environment and port 5082. Swagge
   | --- | --- | --- |
   | `Database__ConnectionString` | `Data Source=/persistent/aura/auralogbook.db` | No; use a durable volume |
   | `Storage__PrivateMediaPath` | `/persistent/aura/private-media` | No; keep outside `wwwroot` on durable storage |
+  | `DataProtection__KeysPath` | `/persistent/aura/dataprotection-keys` | No, but the key files are sensitive; durable, service-user-only, backed up with the database. Without it, stored Spotify tokens are unreadable after a restart (#512) |
   | `Cors__AllowedOrigins__0` | `https://app.example.com` | No |
   | `PasswordReset__ResetUrlBase` | `https://app.example.com/reset-password` | No; needed only when password recovery is enabled |
   | `Spotify__RedirectUri` | `https://api.example.com/api/spotify/callback` | No; must match Spotify's registered callback |
