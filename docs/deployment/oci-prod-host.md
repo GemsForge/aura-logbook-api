@@ -74,19 +74,18 @@ here; look them up in the OCI console or Cloudflare dashboard.
 ## Recovery rehearsals
 
 Rehearse rollback and restore after any change to the deploy, backup, or
-restore steps, and record the result here. A rehearsal must not add data to
-Production: restore the newest archive, which matches the live data, and
-compare fingerprints before and after (a SHA-256 of the database's logical
+restore steps, and record the result here. Rehearse code rollback on
+Production; it does not touch data. Rehearse data restore on FIT (or a scratch
+copy of the data), never on Production once it holds user data: a restore
+overwrites everything written since the archive. To prove the restore really
+replaces data, change something after the backup, restore, and confirm the
+change is gone, comparing fingerprints (a SHA-256 of the database's logical
 dump, the per-table row counts, the key-file hashes, and the media file count).
 
 | Date | Release | Rehearsal | Result |
 | --- | --- | --- | --- |
-| 2026-12-08 | `1f670c8` | Code rollback: `--rollback` to `2bca577`, then `--rollback` again | Pass. Each switch took about 8 s and was healthy, with 0 restarts. `2bca577` predates key persistence (#512), so it used an in-memory key ring while active; `1f670c8` reloaded the persisted key. The public API still returned 403 without the service token. |
-| 2026-12-08 | `1f670c8` | Data restore: fresh backup, then the restore block above, run unchanged | Pass. The fingerprint was identical before and after (30 tables, 39 migrations, reference data only, no users, one key, no media). The API was healthy, and the safety backup was written. |
-
-Findings: the host has no `/etc/aura-api/host-env` marker, because it was
-bootstrapped before the marker existed. The scripts infer `prod` from
-`/var/lib/aura-prod`; re-running `sudo ./bootstrap-host.sh prod` writes the marker.
+| 2026-12-08 | `1f670c8` | Code rollback: `--rollback` to `2bca577`, then `--rollback` again | Pass. Both switches were healthy; the first was timed at 7.5 s with 0 restarts (the second was not timed). `2bca577` predates key persistence (#512), so it used an in-memory key ring while active; `1f670c8` reloaded the persisted key. The public API still returned 403 without the service token. |
+| 2026-12-08 | `1f670c8` | Data restore: fresh backup, then the restore block above, run unchanged | Pass. The fingerprint was identical before and after (30 tables, 39 migrations, reference data only, no users, one key, no media). The API was healthy, and the safety backup was written. Run on Production before it held user data; the archive equalled the live data, so this proves the steps run cleanly, not that a restore replaces changed data. |
 
 ## Current Production host
 
