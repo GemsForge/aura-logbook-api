@@ -12,7 +12,10 @@
 # origin/master: Production only runs reviewed, merged code.
 #
 # <ssh-target> is e.g. ubuntu@<vm-address> or an ~/.ssh/config alias; no host
-# names or credentials live in this repository. The remote user needs sudo.
+# addresses or credentials live in this repository. The remote user needs sudo.
+# The aura-fit / aura-prod aliases reach the hosts through Cloudflare Tunnel
+# (ProxyCommand cloudflared access ssh); ssh and scp here need no changes
+# (docs/deployment/oci-ssh-access.md, #516).
 #
 # Release layout on the host:
 #   /opt/aura-api/releases/<git-sha>[-dirty]-<UTC stamp>/   self-contained linux-x64 or linux-arm64 output
