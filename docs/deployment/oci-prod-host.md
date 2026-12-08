@@ -87,10 +87,11 @@ restore steps. Record Production rehearsals here and FIT rehearsals in the
   Production once it holds user data: a restore overwrites everything written
   since the archive. Fingerprint the data right after the backup (a SHA-256 of
   the database's logical dump, the per-table row counts, and a SHA-256 over
-  the sorted per-file hashes of the media folder), then change some database or media content, restore, and expect the
-  fingerprint to match the one taken after the backup. Key files are merged,
-  never removed, so keys added after the backup remain; check only that every
-  archived key file is still present and unchanged.
+  the sorted per-file hashes of the media folder), then change some database
+  or media content, restore, and expect the fingerprint to match the one taken
+  after the backup. Key files are merged, never removed, so keys added after
+  the backup remain; check only that every archived key file is still present
+  and unchanged.
 
 | Date | Release | Rehearsal | Result |
 | --- | --- | --- | --- |
