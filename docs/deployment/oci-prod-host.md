@@ -78,8 +78,9 @@ restore steps. Record Production rehearsals here and FIT rehearsals in the
 [FIT runbook](oci-fit-host.md#restore-fit-data-from-a-backup).
 
 - **Code rollback.** A rollback starts the previous release against the live
-  database: it runs that release's migration check and re-imports its curated
-  reflections on startup. Rehearse it on Production only when the previous
+  database: on startup it applies that release's migrations and, when
+  `Database:ImportReflectionsOnStartup` is on (the default), re-imports its
+  curated reflections. Rehearse it on Production only when the previous
   release has the same migrations and curated content as the current one;
   otherwise rehearse it on FIT.
 - **Data restore.** Rehearse on FIT (or a scratch copy of the data), never on
