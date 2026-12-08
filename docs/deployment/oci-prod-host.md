@@ -71,6 +71,32 @@ here; look them up in the OCI console or Cloudflare dashboard.
   `aura.gemsforge.com` is limited to the owner's email by Cloudflare Access,
   and the API hostname admits only the Production Pages service token.
 
+## Recovery rehearsals
+
+Rehearse rollback and restore after any change to the deploy, backup, or
+restore steps. Record Production rehearsals here and FIT rehearsals in the
+[FIT runbook](oci-fit-host.md#restore-fit-data-from-a-backup).
+
+- **Code rollback.** A rollback starts the previous release against the live
+  database: on startup it applies that release's migrations and, when
+  `Database:ImportReflectionsOnStartup` is on (the default), re-imports its
+  curated reflections. Rehearse it on Production only when the previous
+  release has the same migrations and curated content as the current one;
+  otherwise rehearse it on FIT.
+- **Data restore.** Rehearse on FIT (or a scratch copy of the data), never on
+  Production once it holds user data: a restore overwrites everything written
+  since the archive. Fingerprint the data right after the backup (a SHA-256 of
+  the database's logical dump, the per-table row counts, and a SHA-256 over
+  the sorted per-file hashes of the media folder), then change some database or media content, restore, and expect the
+  fingerprint to match the one taken after the backup. Key files are merged,
+  never removed, so keys added after the backup remain; check only that every
+  archived key file is still present and unchanged.
+
+| Date | Release | Rehearsal | Result |
+| --- | --- | --- | --- |
+| 2026-12-08 | `1f670c8` | Code rollback: `--rollback` to `2bca577`, then `--rollback` again | Pass. Both switches were healthy; the first was timed at 7.5 s with 0 restarts (the second was not timed). `2bca577` predates key persistence (#512), so it used an in-memory key ring while active; `1f670c8` reloaded the persisted key. The public API still returned 403 without the service token. |
+| 2026-12-08 | `1f670c8` | Data restore: fresh backup, then the restore block above, run unchanged | Pass. The fingerprint was identical before and after (30 tables, 39 migrations, reference data only, no users, one key, no media). The API was healthy, and the safety backup was written. Run on Production before it held user data; the archive equalled the live data, so this proves the steps run cleanly, not that a restore replaces changed data. |
+
 ## Current Production host
 
 | Item | Value |
