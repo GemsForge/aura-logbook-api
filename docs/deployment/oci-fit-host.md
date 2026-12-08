@@ -279,8 +279,10 @@ before rolling back across it.
 
 ### Restore FIT data from a backup
 
-Backups are `tar.gz` archives holding `auralogbook-fit.db` and
-`private-media/` together. Restore both as one set:
+Backups are `tar.gz` archives holding `auralogbook-fit.db`,
+`private-media/`, and `dataprotection-keys/` together (archives taken before
+#512 have no keys). Restore them as one set; archived keys are merged into the
+live key ring so Spotify tokens protected by either stay readable:
 
 ```bash
 archive=/var/backups/aura-fit/aura-fit-<stamp>.tar.gz
@@ -295,7 +297,11 @@ archive=/var/backups/aura-fit/aura-fit-<stamp>.tar.gz
   # Extract first: the safety backup below can prune the oldest archive.
   sudo tar -C /tmp -xzf "$archive"
   sudo systemctl start aura-fit-backup   # keep the current state first
-  sudo rsync -a --delete /tmp/aura-fit/ /var/lib/aura-fit/ --exclude import/
+  sudo rsync -a --delete /tmp/aura-fit/ /var/lib/aura-fit/ --exclude import/ --exclude dataprotection-keys/
+  # Merge, never replace, the key ring (#512): live keys may protect newer data.
+  if [ -d /tmp/aura-fit/dataprotection-keys ]; then
+    sudo rsync -a /tmp/aura-fit/dataprotection-keys/ /var/lib/aura-fit/dataprotection-keys/
+  fi
   sudo chown -R aura:aura /var/lib/aura-fit && sudo rm -rf /tmp/aura-fit
   sudo systemctl start aura-api
 )

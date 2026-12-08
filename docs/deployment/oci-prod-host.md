@@ -39,7 +39,8 @@ here; look them up in the OCI console or Cloudflare dashboard.
   | Last backup result | `systemctl status aura-prod-backup --no-pager` (failures are not alerted yet; #451) |
   | Roll back code | `deploy/oci-fit/deploy-fit.sh aura-prod --env prod --rollback` (from a workstation) |
 
-  Restore data (database and media as one set):
+  Restore data (database, media, and Data Protection keys as one set; keys
+  are merged, never deleted):
 
   ```bash
   archive=/var/backups/aura-prod/aura-prod-<stamp>.tar.gz
@@ -54,7 +55,11 @@ here; look them up in the OCI console or Cloudflare dashboard.
     # Extract first: the safety backup below can prune the oldest archive.
     sudo tar -C /tmp -xzf "$archive"
     sudo systemctl start aura-prod-backup   # keep the current state first
-    sudo rsync -a --delete /tmp/aura-prod/ /var/lib/aura-prod/ --exclude import/
+    sudo rsync -a --delete /tmp/aura-prod/ /var/lib/aura-prod/ --exclude import/ --exclude dataprotection-keys/
+    # Merge, never replace, the key ring (#512): live keys may protect newer data.
+    if [ -d /tmp/aura-prod/dataprotection-keys ]; then
+      sudo rsync -a /tmp/aura-prod/dataprotection-keys/ /var/lib/aura-prod/dataprotection-keys/
+    fi
     sudo chown -R aura:aura /var/lib/aura-prod && sudo rm -rf /tmp/aura-prod
     sudo systemctl start aura-api
   )

@@ -60,7 +60,8 @@ builder.Services.Configure<FreeAstroApiOptions>(builder.Configuration.GetSection
 builder.Services.PostConfigure<FreeAstroApiOptions>(options =>
     options.ApiKey = builder.Configuration["FREE_ASTRO_API_KEY"] ?? options.ApiKey);
 builder.Services.Configure<FreeAstrologyApiOptions>(builder.Configuration.GetSection(FreeAstrologyApiOptions.SectionName));
-builder.Services.AddDataProtection();
+// #512: persist the key ring when DataProtection__KeysPath is set so stored Spotify tokens survive restarts.
+builder.Services.AddAuraDataProtection(builder.Configuration);
 // Bound Spotify calls so a slow provider returns a recoverable error to the card.
 builder.Services.AddHttpClient("Spotify", client => client.Timeout = TimeSpan.FromSeconds(10));
 
