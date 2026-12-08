@@ -74,13 +74,22 @@ here; look them up in the OCI console or Cloudflare dashboard.
 ## Recovery rehearsals
 
 Rehearse rollback and restore after any change to the deploy, backup, or
-restore steps, and record the result here. Rehearse code rollback on
-Production; it does not touch data. Rehearse data restore on FIT (or a scratch
-copy of the data), never on Production once it holds user data: a restore
-overwrites everything written since the archive. To prove the restore really
-replaces data, change something after the backup, restore, and confirm the
-change is gone, comparing fingerprints (a SHA-256 of the database's logical
-dump, the per-table row counts, the key-file hashes, and the media file count).
+restore steps. Record Production rehearsals here and FIT rehearsals in the
+[FIT runbook](oci-fit-host.md#restore-fit-data-from-a-backup).
+
+- **Code rollback.** A rollback starts the previous release against the live
+  database: it runs that release's migration check and re-imports its curated
+  reflections on startup. Rehearse it on Production only when the previous
+  release has the same migrations and curated content as the current one;
+  otherwise rehearse it on FIT.
+- **Data restore.** Rehearse on FIT (or a scratch copy of the data), never on
+  Production once it holds user data: a restore overwrites everything written
+  since the archive. Fingerprint the data right after the backup (a SHA-256 of
+  the database's logical dump, the per-table row counts, and the media file
+  count), then change some database or media content, restore, and expect the
+  fingerprint to match the one taken after the backup. Key files are merged,
+  never removed, so keys added after the backup remain; check only that every
+  archived key file is still present and unchanged.
 
 | Date | Release | Rehearsal | Result |
 | --- | --- | --- | --- |
