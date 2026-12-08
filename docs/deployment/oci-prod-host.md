@@ -29,6 +29,36 @@ here; look them up in the OCI console or Cloudflare dashboard.
 - **No test data.** Production starts with an empty database. Test clients
   are FIT-only: `fit-test-clients.py` refuses to run on a host marked `prod`,
   and the Production Pages build does not enable the developer toolbar.
+- **Operations.** The FIT runbook's backup and restore commands name
+  `aura-fit` paths; on Production use these instead:
+
+  | Task | Command (on `aura-prod`) |
+  | --- | --- |
+  | Backup now | `sudo systemctl start aura-prod-backup` |
+  | List backups | `sudo ls -lh /var/backups/aura-prod` |
+  | Last backup result | `systemctl status aura-prod-backup --no-pager` (failures are not alerted yet; #451) |
+  | Roll back code | `deploy/oci-fit/deploy-fit.sh aura-prod --env prod --rollback` (from a workstation) |
+
+  Restore data (database and media as one set):
+
+  ```bash
+  archive=/var/backups/aura-prod/aura-prod-<stamp>.tar.gz
+  # The subshell stops at the first failed step without closing your terminal.
+  (
+    set -e
+    # Media-only archives (taken before the first deploy) have no database;
+    # restoring one with --delete below would remove the live database.
+    sudo tar -tzf "$archive" | grep -qx 'aura-prod/auralogbook-prod.db' \
+      || { echo "$archive has no database; pick another archive." >&2; exit 1; }
+    sudo systemctl stop aura-api
+    # Extract first: the safety backup below can prune the oldest archive.
+    sudo tar -C /tmp -xzf "$archive"
+    sudo systemctl start aura-prod-backup   # keep the current state first
+    sudo rsync -a --delete /tmp/aura-prod/ /var/lib/aura-prod/ --exclude import/
+    sudo chown -R aura:aura /var/lib/aura-prod && sudo rm -rf /tmp/aura-prod
+    sudo systemctl start aura-api
+  )
+  ```
 - **Health check.** `/health/database` returns only `{"status":"healthy"}` in
   Production (no environment name or migration count).
 - **Access.** Until Google sign-in is approved

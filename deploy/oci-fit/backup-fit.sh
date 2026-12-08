@@ -2,8 +2,10 @@
 # Back up the Aura database and private media as one recovery set (#482, #507).
 #
 # Runs on an OCI host as root (from aura-<env>-backup.timer or before a
-# deploy). <env> comes from /etc/aura-api/host-env (`fit` when the file is
-# missing, which matches hosts bootstrapped before #507). Uses SQLite's online backup API, so the API can keep running, then
+# deploy). <env> comes from /etc/aura-api/host-env; without it (hosts
+# bootstrapped before #507, or a lost marker) it is inferred from the single
+# /var/lib/aura-<env> directory present, and the backup fails if that is
+# ambiguous. Uses SQLite's online backup API, so the API can keep running, then
 # archives the snapshot together with the private-media directory so journal
 # rows and their linked photos always restore together.
 #
@@ -17,7 +19,25 @@
 set -euo pipefail
 umask 077
 
-env_name="$(cat /etc/aura-api/host-env 2>/dev/null || echo fit)"
+if [[ -f /etc/aura-api/host-env ]]; then
+  host_env="$(cat /etc/aura-api/host-env)"
+elif [[ -d /var/lib/aura-fit && ! -d /var/lib/aura-prod ]]; then
+  host_env=fit
+elif [[ -d /var/lib/aura-prod && ! -d /var/lib/aura-fit ]]; then
+  host_env=prod
+else
+  host_env=""
+fi
+if [[ -z "$host_env" ]]; then
+  echo "Cannot tell this host environment (no /etc/aura-api/host-env); re-run bootstrap-host.sh." >&2
+  exit 1
+fi
+# A mistyped marker would point every path at a directory that does not exist.
+case "$host_env" in
+  fit|prod) ;;
+  *) echo "Unexpected host environment '$host_env' in /etc/aura-api/host-env (expected fit or prod)." >&2; exit 1 ;;
+esac
+env_name="$host_env"
 name="aura-$env_name"
 data_dir="${AURA_FIT_DATA_DIR:-/var/lib/$name}"
 backup_dir="${AURA_FIT_BACKUP_DIR:-/var/backups/$name}"
@@ -43,6 +63,12 @@ if [[ -f "$db_file" ]]; then
     echo "Backup snapshot failed integrity_check; keeping previous archives." >&2
     exit 1
   fi
+elif [[ -z "${AURA_FIT_DATA_DIR:-}" && -e /opt/aura-api/current ]]; then
+  # A release has been deployed, so the host database should exist. Fail before
+  # the retention step: media-only archives would otherwise rotate out real
+  # backups. Skipped when AURA_FIT_DATA_DIR points at another directory (drills).
+  echo "No database at $db_file but a release is deployed; check the data path. Keeping previous archives." >&2
+  exit 1
 else
   # A brand-new host has no database until the API's first start.
   echo "No database at $db_file yet; archiving media only."

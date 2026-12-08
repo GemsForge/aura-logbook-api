@@ -45,8 +45,27 @@ done
 remote_script='
 set -euo pipefail
 action="$1"; expected="$2"; release="${3:-}"
-# Hosts bootstrapped before #507 have no host-env file; they are FIT.
-host_env="$(cat /etc/aura-api/host-env 2>/dev/null || echo fit)"
+# Without a host-env file (hosts bootstrapped before #507, or a lost marker) the
+# environment is inferred from the single data directory present; otherwise refuse.
+if [[ -f /etc/aura-api/host-env ]]; then
+  host_env="$(cat /etc/aura-api/host-env)"
+elif [[ -d /var/lib/aura-fit && ! -d /var/lib/aura-prod ]]; then
+  host_env=fit
+elif [[ -d /var/lib/aura-prod && ! -d /var/lib/aura-fit ]]; then
+  host_env=prod
+else
+  host_env=""
+fi
+if [[ -z "$host_env" ]]; then
+  echo "Refusing: cannot tell this host environment (no /etc/aura-api/host-env). Re-run bootstrap-host.sh." >&2
+  rm -f "/tmp/aura-api-$release.tar.gz"
+  exit 1
+fi
+if [[ "$host_env" != fit && "$host_env" != prod ]]; then
+  echo "Refusing: unexpected host environment \"$host_env\" in /etc/aura-api/host-env (expected fit or prod)." >&2
+  rm -f "/tmp/aura-api-$release.tar.gz"
+  exit 1
+fi
 if [[ "$host_env" != "$expected" ]]; then
   echo "Refusing: this host is \"$host_env\" but --env $expected was requested." >&2
   rm -f "/tmp/aura-api-$release.tar.gz"
@@ -55,7 +74,8 @@ fi
 root=/opt/aura-api
 health() {
   for _ in $(seq 1 30); do
-    if curl -fsS --max-time 3 http://127.0.0.1:5082/health/database >/dev/null; then return 0; fi
+    # -fs, not -fsS: connection refusals while the API starts are expected, not errors.
+    if curl -fs --max-time 3 http://127.0.0.1:5082/health/database >/dev/null; then return 0; fi
     sleep 2
   done
   return 1
@@ -75,13 +95,19 @@ if [[ "$action" == rollback ]]; then
 fi
 
 [[ -f /etc/aura-api/aura-api.env ]] || { echo "Missing /etc/aura-api/aura-api.env" >&2; exit 1; }
+
+# Back up before touching /opt/aura-api, so a failed backup leaves nothing behind.
+if ! systemctl start "aura-$host_env-backup.service"; then
+  rm -f "/tmp/aura-api-$release.tar.gz"
+  echo "Pre-deploy backup failed; nothing was changed. Inspect: sudo journalctl -u aura-$host_env-backup -n 50" >&2
+  exit 1
+fi
+
 dest="$root/releases/$release"
 mkdir -p "$dest"
 tar -C "$dest" -xzf "/tmp/aura-api-$release.tar.gz"
 rm -f "/tmp/aura-api-$release.tar.gz"
 chown -R root:root "$dest"; chmod -R go-w "$dest"; chmod 0755 "$dest/AuraLogbook.Api"
-
-systemctl start "aura-$host_env-backup.service"
 
 # readlink -e (not -f) so a first deploy, with no `current` link yet, records no
 # previous release instead of a self-referencing path.

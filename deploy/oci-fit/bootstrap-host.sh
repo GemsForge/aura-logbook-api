@@ -51,8 +51,28 @@ case "$env_name" in
   *) echo "Usage: sudo $0 [fit|prod]" >&2; exit 2 ;;
 esac
 name="aura-$env_name"
-if [[ -f /etc/aura-api/host-env && "$(cat /etc/aura-api/host-env)" != "$env_name" ]]; then
-  echo "This host is already '$(cat /etc/aura-api/host-env)'; refusing to re-bootstrap it as '$env_name'." >&2
+# Without a host-env file (hosts bootstrapped before #507, or a lost marker) the
+# existing data directory says which environment the host is. Only a host with
+# neither data directory is new and may take either environment.
+if [[ -f /etc/aura-api/host-env ]]; then
+  host_env="$(cat /etc/aura-api/host-env)"
+elif [[ -d /var/lib/aura-fit && ! -d /var/lib/aura-prod ]]; then
+  host_env=fit
+elif [[ -d /var/lib/aura-prod && ! -d /var/lib/aura-fit ]]; then
+  host_env=prod
+else
+  host_env=""
+fi
+if [[ -n "$host_env" && "$host_env" != fit && "$host_env" != prod ]]; then
+  echo "Unexpected host environment '$host_env' in /etc/aura-api/host-env (expected fit or prod); fix the file first." >&2
+  exit 1
+fi
+if [[ -z "$host_env" && -d /var/lib/aura-fit && -d /var/lib/aura-prod ]]; then
+  echo "Both /var/lib/aura-fit and /var/lib/aura-prod exist; refusing to guess this host's environment." >&2
+  exit 1
+fi
+if [[ -n "$host_env" && "$host_env" != "$env_name" ]]; then
+  echo "This host is already '$host_env'; refusing to re-bootstrap it as '$env_name'." >&2
   exit 1
 fi
 export DEBIAN_FRONTEND=noninteractive
