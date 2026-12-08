@@ -58,12 +58,14 @@ Host aura-prod
 # port 22 rule exists in the OCI security list (see Break-glass access).
 Host aura-fit-direct
   HostName <fit-public-ip>
+  HostKeyAlias <fit-public-ip>
   User ubuntu
   IdentityFile ~/.ssh/aura_fit_ed25519
   IdentitiesOnly yes
 
 Host aura-prod-direct
   HostName <prod-public-ip>
+  HostKeyAlias <prod-public-ip>
   User ubuntu
   IdentityFile ~/.ssh/aura_prod_ed25519
   IdentitiesOnly yes
@@ -74,19 +76,29 @@ Host aura-prod-direct
   `/opt/homebrew/bin/cloudflared` on Apple Silicon or `/usr/local/bin/cloudflared`
   on Intel Macs and many Linux installs).
 - `HostKeyAlias` reuses the host keys already in `~/.ssh/known_hosts` from the
-  direct connection, so SSH still verifies each server's identity. On a new
-  workstation, drop the line and confirm the fingerprint on first connect
-  against `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` from the OCI
-  Cloud Shell or console connection.
+  direct connection, so SSH still verifies each server's identity. It is only
+  a lookup key, so keep it unchanged even if a host's public IP later changes.
+  On a new workstation, copy the `<fit-public-ip>` and `<prod-public-ip>` lines
+  from an existing workstation's `~/.ssh/known_hosts`, or compare the
+  fingerprint shown on first connect with `ssh-keygen -l -F <public-ip>` run
+  there. Keep both fingerprints in your password manager so they can be
+  checked when no trusted workstation is at hand.
 - The first connection in each 24 h session opens a browser for the Access
-  sign-in. To sign in ahead of time:
+  sign-in. Sign in to both hosts ahead of time, and always right before a
+  deploy:
 
   ```bash
   cloudflared access login https://aura-ssh-fit.gemsforge.com
+  cloudflared access login https://aura-ssh-prod.gemsforge.com
   ```
 
 - `deploy/oci-fit/deploy-fit.sh aura-fit` and `aura-prod` work unchanged; `ssh`
-  and `scp` both go through the `ProxyCommand`.
+  and `scp` both go through the `ProxyCommand`. The script opens several SSH
+  connections, so if the Access session expires mid-run, the next one stops to
+  wait for a browser sign-in. Complete it and the run continues; if no browser
+  is available, cancel and rerun after signing in. A run cancelled while waiting
+  to connect has not switched the release; at most an uploaded archive is left
+  in `/tmp` on the host.
 
 ## Public port 22
 
@@ -102,11 +114,17 @@ Use this when the tunnel, `cloudflared`, or Cloudflare Access is unavailable:
    Default Security List and add a stateful ingress rule for TCP destination
    port 22 from your current public IPv4 as a `/32`
    (`curl -4 -s https://ifconfig.me`), with a description that says it is
-   temporary and dated. Connect with the `aura-fit-direct` / `aura-prod-direct`
+   temporary and dated. The hosts' public IPs are ephemeral and change after an
+   instance stop/start, so first read the current one from the instance's
+   details page in the OCI console and, if it changed, update only `HostName`
+   in the `-direct` alias (leave `HostKeyAlias` as is so the saved host key
+   still matches). Connect with the `aura-fit-direct` / `aura-prod-direct`
    aliases from [Workstation setup](#workstation-setup), fix the tunnel
    (`sudo systemctl restart cloudflared`,
    `sudo journalctl -u cloudflared -n 200 --no-pager`), then **remove the rule**.
-   This needs only the OCI console and your SSH key; used on 2026-12-08 for #516.
+   This needs only the OCI console and your SSH key. The same kind of rule gave
+   direct access while #516 set up the tunnel, but recovery from a real tunnel
+   outage has not been rehearsed.
 2. **Serial console (last resort):** the instance's **Console connection** (also
    opened through **Cloud Shell connection**) gives a login prompt, not an
    SSH-key login. The Ubuntu image's `ubuntu` user has no password, so this
