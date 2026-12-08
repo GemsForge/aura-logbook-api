@@ -63,9 +63,10 @@ if [[ -f "$db_file" ]]; then
     echo "Backup snapshot failed integrity_check; keeping previous archives." >&2
     exit 1
   fi
-elif [[ -e /opt/aura-api/current ]]; then
-  # A release has been deployed, so the database should exist. Fail before the
-  # retention step: media-only archives would otherwise rotate out real backups.
+elif [[ -z "${AURA_FIT_DATA_DIR:-}" && -e /opt/aura-api/current ]]; then
+  # A release has been deployed, so the host database should exist. Fail before
+  # the retention step: media-only archives would otherwise rotate out real
+  # backups. Skipped when AURA_FIT_DATA_DIR points at another directory (drills).
   echo "No database at $db_file but a release is deployed; check the data path. Keeping previous archives." >&2
   exit 1
 else

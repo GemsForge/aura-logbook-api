@@ -36,18 +36,28 @@ here; look them up in the OCI console or Cloudflare dashboard.
   | --- | --- |
   | Backup now | `sudo systemctl start aura-prod-backup` |
   | List backups | `sudo ls -lh /var/backups/aura-prod` |
+  | Last backup result | `systemctl status aura-prod-backup --no-pager` (failures are not alerted yet; #451) |
   | Roll back code | `deploy/oci-fit/deploy-fit.sh aura-prod --env prod --rollback` (from a workstation) |
 
   Restore data (database and media as one set):
 
   ```bash
-  sudo systemctl stop aura-api
-  # Extract first: the safety backup below can prune the oldest archive.
-  sudo tar -C /tmp -xzf /var/backups/aura-prod/aura-prod-<stamp>.tar.gz
-  sudo systemctl start aura-prod-backup   # keep the current state first
-  sudo rsync -a --delete /tmp/aura-prod/ /var/lib/aura-prod/ --exclude import/
-  sudo chown -R aura:aura /var/lib/aura-prod && sudo rm -rf /tmp/aura-prod
-  sudo systemctl start aura-api
+  archive=/var/backups/aura-prod/aura-prod-<stamp>.tar.gz
+  # The subshell stops at the first failed step without closing your terminal.
+  (
+    set -e
+    # Media-only archives (taken before the first deploy) have no database;
+    # restoring one with --delete below would remove the live database.
+    sudo tar -tzf "$archive" | grep -qx 'aura-prod/auralogbook-prod.db' \
+      || { echo "$archive has no database; pick another archive." >&2; exit 1; }
+    sudo systemctl stop aura-api
+    # Extract first: the safety backup below can prune the oldest archive.
+    sudo tar -C /tmp -xzf "$archive"
+    sudo systemctl start aura-prod-backup   # keep the current state first
+    sudo rsync -a --delete /tmp/aura-prod/ /var/lib/aura-prod/ --exclude import/
+    sudo chown -R aura:aura /var/lib/aura-prod && sudo rm -rf /tmp/aura-prod
+    sudo systemctl start aura-api
+  )
   ```
 - **Health check.** `/health/database` returns only `{"status":"healthy"}` in
   Production (no environment name or migration count).

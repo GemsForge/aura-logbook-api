@@ -264,6 +264,7 @@ API, tunnel, synthetic FIT records, and media come back.
 | Restart API | `sudo systemctl restart aura-api` |
 | Backup now | `sudo systemctl start aura-fit-backup` |
 | List backups | `sudo ls -lh /var/backups/aura-fit` |
+| Last backup result | `systemctl status aura-fit-backup --no-pager` (failures are not alerted yet; #451) |
 | Active release | `readlink -f /opt/aura-api/current` |
 
 Roll back the API code from a workstation:
@@ -282,13 +283,22 @@ Backups are `tar.gz` archives holding `auralogbook-fit.db` and
 `private-media/` together. Restore both as one set:
 
 ```bash
-sudo systemctl stop aura-api
-# Extract first: the safety backup below can prune the oldest archive.
-sudo tar -C /tmp -xzf /var/backups/aura-fit/aura-fit-<stamp>.tar.gz
-sudo systemctl start aura-fit-backup   # keep the current state first
-sudo rsync -a --delete /tmp/aura-fit/ /var/lib/aura-fit/ --exclude import/
-sudo chown -R aura:aura /var/lib/aura-fit && sudo rm -rf /tmp/aura-fit
-sudo systemctl start aura-api
+archive=/var/backups/aura-fit/aura-fit-<stamp>.tar.gz
+# The subshell stops at the first failed step without closing your terminal.
+(
+  set -e
+  # Media-only archives (taken before the first deploy) have no database;
+  # restoring one with --delete below would remove the live database.
+  sudo tar -tzf "$archive" | grep -qx 'aura-fit/auralogbook-fit.db' \
+    || { echo "$archive has no database; pick another archive." >&2; exit 1; }
+  sudo systemctl stop aura-api
+  # Extract first: the safety backup below can prune the oldest archive.
+  sudo tar -C /tmp -xzf "$archive"
+  sudo systemctl start aura-fit-backup   # keep the current state first
+  sudo rsync -a --delete /tmp/aura-fit/ /var/lib/aura-fit/ --exclude import/
+  sudo chown -R aura:aura /var/lib/aura-fit && sudo rm -rf /tmp/aura-fit
+  sudo systemctl start aura-api
+)
 ```
 
 Rehearse this once with synthetic FIT content (#475) and record that records,
