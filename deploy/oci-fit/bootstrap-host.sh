@@ -63,6 +63,10 @@ elif [[ -d /var/lib/aura-prod && ! -d /var/lib/aura-fit ]]; then
 else
   host_env=""
 fi
+if [[ -n "$host_env" && "$host_env" != fit && "$host_env" != prod ]]; then
+  echo "Unexpected host environment '$host_env' in /etc/aura-api/host-env (expected fit or prod); fix the file first." >&2
+  exit 1
+fi
 if [[ -z "$host_env" && -d /var/lib/aura-fit && -d /var/lib/aura-prod ]]; then
   echo "Both /var/lib/aura-fit and /var/lib/aura-prod exist; refusing to guess this host's environment." >&2
   exit 1

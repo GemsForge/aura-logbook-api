@@ -32,6 +32,11 @@ if [[ -z "$host_env" ]]; then
   echo "Cannot tell this host environment (no /etc/aura-api/host-env); re-run bootstrap-host.sh." >&2
   exit 1
 fi
+# A mistyped marker would point every path at a directory that does not exist.
+case "$host_env" in
+  fit|prod) ;;
+  *) echo "Unexpected host environment '$host_env' in /etc/aura-api/host-env (expected fit or prod)." >&2; exit 1 ;;
+esac
 env_name="$host_env"
 name="aura-$env_name"
 data_dir="${AURA_FIT_DATA_DIR:-/var/lib/$name}"
@@ -58,6 +63,11 @@ if [[ -f "$db_file" ]]; then
     echo "Backup snapshot failed integrity_check; keeping previous archives." >&2
     exit 1
   fi
+elif [[ -e /opt/aura-api/current ]]; then
+  # A release has been deployed, so the database should exist. Fail before the
+  # retention step: media-only archives would otherwise rotate out real backups.
+  echo "No database at $db_file but a release is deployed; check the data path. Keeping previous archives." >&2
+  exit 1
 else
   # A brand-new host has no database until the API's first start.
   echo "No database at $db_file yet; archiving media only."
