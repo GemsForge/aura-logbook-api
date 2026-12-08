@@ -71,6 +71,23 @@ here; look them up in the OCI console or Cloudflare dashboard.
   `aura.gemsforge.com` is limited to the owner's email by Cloudflare Access,
   and the API hostname admits only the Production Pages service token.
 
+## Recovery rehearsals
+
+Rehearse rollback and restore after any change to the deploy, backup, or
+restore steps, and record the result here. A rehearsal must not add data to
+Production: restore the newest archive, which matches the live data, and
+compare fingerprints before and after (a SHA-256 of the database's logical
+dump, the per-table row counts, the key-file hashes, and the media file count).
+
+| Date | Release | Rehearsal | Result |
+| --- | --- | --- | --- |
+| 2026-12-08 | `1f670c8` | Code rollback: `--rollback` to `2bca577`, then `--rollback` again | Pass. Each switch took about 8 s and was healthy, with 0 restarts. `2bca577` predates key persistence (#512), so it used an in-memory key ring while active; `1f670c8` reloaded the persisted key. The public API still returned 403 without the service token. |
+| 2026-12-08 | `1f670c8` | Data restore: fresh backup, then the restore block above, run unchanged | Pass. The fingerprint was identical before and after (30 tables, 39 migrations, reference data only, no users, one key, no media). The API was healthy, and the safety backup was written. |
+
+Findings: the host has no `/etc/aura-api/host-env` marker, because it was
+bootstrapped before the marker existed. The scripts infer `prod` from
+`/var/lib/aura-prod`; re-running `sudo ./bootstrap-host.sh prod` writes the marker.
+
 ## Current Production host
 
 | Item | Value |
