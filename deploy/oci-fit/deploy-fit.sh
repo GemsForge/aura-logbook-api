@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
-# Publish the Aura API to the OCI FIT host, or roll back to the previous release (#480).
+# Publish the Aura API to an OCI host, or roll back to the previous release (#480, #507).
 #
 # Usage (from the repository root on a workstation with the .NET SDK and SSH access):
-#   deploy/oci-fit/deploy-fit.sh <ssh-target>             # build, upload, switch, verify
-#   deploy/oci-fit/deploy-fit.sh <ssh-target> --rollback  # switch back to the previous release
+#   deploy/oci-fit/deploy-fit.sh <ssh-target> [--env fit|prod]              # build, upload, switch, verify
+#   deploy/oci-fit/deploy-fit.sh <ssh-target> [--env fit|prod] --rollback   # switch back to the previous release
+#
+# --env (default fit) names the environment you expect the host to be. The
+# host's own /etc/aura-api/host-env (written by bootstrap-host.sh) must match,
+# so a FIT build can never land on the Production host or the reverse.
+# A Production deploy also requires a clean working tree whose HEAD is
+# origin/master: Production only runs reviewed, merged code.
 #
 # <ssh-target> is e.g. ubuntu@<vm-address> or an ~/.ssh/config alias; no host
 # names or credentials live in this repository. The remote user needs sudo.
@@ -13,27 +19,63 @@
 #   /opt/aura-api/current  -> active release
 #   /opt/aura-api/previous -> release that was active before the last switch
 #
-# A deploy backs up FIT data first, switches `current` atomically, restarts the
+# A deploy backs up the host's data first, switches `current` atomically, restarts the
 # API, and polls the loopback /health/database route. If the API does not
 # become healthy, the script switches back to the previous release and exits
 # non-zero. Data is never restored automatically; see docs/deployment/oci-fit-host.md.
 set -euo pipefail
 
+usage() { echo "Usage: $0 <ssh-target> [--env fit|prod] [--rollback]" >&2; exit 2; }
 target="${1:-}"
-mode="${2:-deploy}"
-if [[ -z "$target" || ( "$mode" != "deploy" && "$mode" != "--rollback" ) ]]; then
-  echo "Usage: $0 <ssh-target> [--rollback]" >&2
-  exit 2
-fi
+[[ -n "$target" && "$target" != -* ]] || usage
+shift
+mode=deploy
+env_name=fit
+while (($#)); do
+  case "$1" in
+    --rollback) mode=--rollback; shift ;;
+    --env) [[ $# -ge 2 ]] || usage; env_name="$2"; shift 2 ;;
+    *) usage ;;
+  esac
+done
+[[ "$env_name" == fit || "$env_name" == prod ]] || usage
 
-# Runs on the host as root. $1 = action (deploy|rollback), $2 = release id.
+# Runs on the host as root. $1 = action (deploy|rollback), $2 = expected
+# environment, $3 = release id (deploy only).
 remote_script='
 set -euo pipefail
-action="$1"; release="${2:-}"
+action="$1"; expected="$2"; release="${3:-}"
+# Without a host-env file (hosts bootstrapped before #507, or a lost marker) the
+# environment is inferred from the single data directory present; otherwise refuse.
+if [[ -f /etc/aura-api/host-env ]]; then
+  host_env="$(cat /etc/aura-api/host-env)"
+elif [[ -d /var/lib/aura-fit && ! -d /var/lib/aura-prod ]]; then
+  host_env=fit
+elif [[ -d /var/lib/aura-prod && ! -d /var/lib/aura-fit ]]; then
+  host_env=prod
+else
+  host_env=""
+fi
+if [[ -z "$host_env" ]]; then
+  echo "Refusing: cannot tell this host environment (no /etc/aura-api/host-env). Re-run bootstrap-host.sh." >&2
+  rm -f "/tmp/aura-api-$release.tar.gz"
+  exit 1
+fi
+if [[ "$host_env" != fit && "$host_env" != prod ]]; then
+  echo "Refusing: unexpected host environment \"$host_env\" in /etc/aura-api/host-env (expected fit or prod)." >&2
+  rm -f "/tmp/aura-api-$release.tar.gz"
+  exit 1
+fi
+if [[ "$host_env" != "$expected" ]]; then
+  echo "Refusing: this host is \"$host_env\" but --env $expected was requested." >&2
+  rm -f "/tmp/aura-api-$release.tar.gz"
+  exit 1
+fi
 root=/opt/aura-api
 health() {
   for _ in $(seq 1 30); do
-    if curl -fsS --max-time 3 http://127.0.0.1:5082/health/database >/dev/null; then return 0; fi
+    # -fs, not -fsS: connection refusals while the API starts are expected, not errors.
+    if curl -fs --max-time 3 http://127.0.0.1:5082/health/database >/dev/null; then return 0; fi
     sleep 2
   done
   return 1
@@ -53,13 +95,19 @@ if [[ "$action" == rollback ]]; then
 fi
 
 [[ -f /etc/aura-api/aura-api.env ]] || { echo "Missing /etc/aura-api/aura-api.env" >&2; exit 1; }
+
+# Back up before touching /opt/aura-api, so a failed backup leaves nothing behind.
+if ! systemctl start "aura-$host_env-backup.service"; then
+  rm -f "/tmp/aura-api-$release.tar.gz"
+  echo "Pre-deploy backup failed; nothing was changed. Inspect: sudo journalctl -u aura-$host_env-backup -n 50" >&2
+  exit 1
+fi
+
 dest="$root/releases/$release"
 mkdir -p "$dest"
 tar -C "$dest" -xzf "/tmp/aura-api-$release.tar.gz"
 rm -f "/tmp/aura-api-$release.tar.gz"
 chown -R root:root "$dest"; chmod -R go-w "$dest"; chmod 0755 "$dest/AuraLogbook.Api"
-
-systemctl start aura-fit-backup.service
 
 # readlink -e (not -f) so a first deploy, with no `current` link yet, records no
 # previous release instead of a self-referencing path.
@@ -100,11 +148,20 @@ exit 1
 '
 
 if [[ "$mode" == "--rollback" ]]; then
-  ssh "$target" "sudo bash -s -- rollback" <<<"$remote_script"
+  ssh "$target" "sudo bash -s -- rollback $env_name" <<<"$remote_script"
   exit $?
 fi
 
 repo_root="$(git rev-parse --show-toplevel)"
+if [[ "$env_name" == prod ]]; then
+  git -C "$repo_root" fetch -q origin master
+  if [[ -n "$(git -C "$repo_root" status --porcelain)" ]]; then
+    echo "Production deploys need a clean working tree." >&2; exit 1
+  fi
+  if [[ "$(git -C "$repo_root" rev-parse HEAD)" != "$(git -C "$repo_root" rev-parse origin/master)" ]]; then
+    echo "Production deploys must run from origin/master (check out origin/master first)." >&2; exit 1
+  fi
+fi
 sha="$(git -C "$repo_root" rev-parse --short HEAD)"
 if [[ -n "$(git -C "$repo_root" status --porcelain -- AuraLogbook.Api)" ]]; then
   sha="$sha-dirty"
@@ -129,7 +186,9 @@ dotnet publish "$repo_root/AuraLogbook.Api/AuraLogbook.Api.csproj" \
   -c Release -r "$rid" --self-contained true -o "$work/publish" --nologo
 # macOS tar otherwise adds AppleDouble `._*` files; `._0NN_*.sql` would match the
 # migrator's *.sql scan and be executed as SQL, hanging startup. Never ship them.
-COPYFILE_DISABLE=1 tar -C "$work/publish" --exclude '._*' -czf "$work/aura-api-$release.tar.gz" .
+# --no-xattrs keeps macOS metadata (e.g. com.apple.provenance) out of the archive;
+# GNU tar on the host otherwise warns about each LIBARCHIVE.xattr header.
+COPYFILE_DISABLE=1 tar -C "$work/publish" --exclude '._*' --no-xattrs -czf "$work/aura-api-$release.tar.gz" .
 
 scp -q "$work/aura-api-$release.tar.gz" "$target:/tmp/"
-ssh "$target" "sudo bash -s -- deploy '$release'" <<<"$remote_script"
+ssh "$target" "sudo bash -s -- deploy $env_name '$release'" <<<"$remote_script"

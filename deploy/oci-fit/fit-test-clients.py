@@ -201,4 +201,15 @@ if __name__ == "__main__":
         sys.exit(2)
     if os.geteuid() != 0:
         sys.exit("Run with sudo: the credentials file and database are root/aura-only.")
+    # Synthetic accounts are FIT-only (#475, #507). bootstrap-host.sh records the host's
+    # environment; without the file (pre-#507 host or lost marker) it is FIT only when
+    # FIT data exists and Production data does not. Anything else is refused.
+    try:
+        with open("/etc/aura-api/host-env") as fh:
+            host_env = fh.read().strip()
+    except FileNotFoundError:
+        fit_dir, prod_dir = os.path.isdir("/var/lib/aura-fit"), os.path.isdir("/var/lib/aura-prod")
+        host_env = "fit" if fit_dir and not prod_dir else "unknown"
+    if host_env != "fit":
+        sys.exit(f"Refusing: this host is '{host_env}'. Test clients exist only on FIT.")
     sys.exit(actions[sys.argv[1]]())

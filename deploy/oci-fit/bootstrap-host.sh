@@ -1,7 +1,16 @@
 #!/usr/bin/env bash
-# One-time (idempotent) preparation of the OCI FIT host for the Aura API (#480).
+# One-time (idempotent) preparation of an OCI host for the Aura API (#480, #507).
 #
-# Run on the VM from a copy of deploy/oci-fit:  sudo ./bootstrap-host.sh
+# Run on the VM from a copy of deploy/oci-fit:
+#   sudo ./bootstrap-host.sh          # FIT host (default)
+#   sudo ./bootstrap-host.sh prod     # Production host
+#
+# The environment name is recorded in /etc/aura-api/host-env and drives every
+# per-environment name: data in /var/lib/aura-<env>, backups in
+# /var/backups/aura-<env>, and the aura-<env>-backup service and timer.
+# deploy-fit.sh and backup-fit.sh read the same file, so a host can never be
+# deployed or backed up as the wrong environment. A host is one environment
+# for life: re-running with a different name is refused.
 # Target: Ubuntu 24.04 on an OCI Always Free VM, either VM.Standard.E2.1.Micro
 # (x86_64, 1 GB) or VM.Standard.A1.Flex (arm64). deploy-fit.sh detects the
 # architecture and publishes the matching build.
@@ -12,12 +21,13 @@
 #   - applies OS updates and enables unattended security upgrades
 #   - installs sqlite3 (backups) and cloudflared (Cloudflare's apt repo)
 #   - creates the unprivileged `aura` service user
-#   - creates /opt/aura-api, /var/lib/aura-fit, /var/backups/aura-fit,
+#   - creates /opt/aura-api, /var/lib/aura-<env>, /var/backups/aura-<env>,
 #     /etc/aura-api with least-privilege ownership
-#   - installs the API unit and the daily backup timer
+#   - installs the API unit and the daily backup timer, rendered for <env>
 #
 # What it does NOT do (needs owner secrets or a release):
-#   - write /etc/aura-api/aura-api.env (copy from aura-api.env.example)
+#   - write /etc/aura-api/aura-api.env (from aura-api.env.example for FIT,
+#     aura-api.prod.env.example for Production)
 #   - install the Tunnel token (`sudo cloudflared service install <token>`)
 #   - deploy or start the API (use deploy-fit.sh from a workstation)
 # It never opens an inbound firewall port; the API is reached only via Tunnel.
@@ -33,6 +43,38 @@ case "$(uname -m)" in
 esac
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+env_name="${1:-fit}"
+case "$env_name" in
+  fit) env_label=FIT ;;
+  prod) env_label=Production ;;
+  *) echo "Usage: sudo $0 [fit|prod]" >&2; exit 2 ;;
+esac
+name="aura-$env_name"
+# Without a host-env file (hosts bootstrapped before #507, or a lost marker) the
+# existing data directory says which environment the host is. Only a host with
+# neither data directory is new and may take either environment.
+if [[ -f /etc/aura-api/host-env ]]; then
+  host_env="$(cat /etc/aura-api/host-env)"
+elif [[ -d /var/lib/aura-fit && ! -d /var/lib/aura-prod ]]; then
+  host_env=fit
+elif [[ -d /var/lib/aura-prod && ! -d /var/lib/aura-fit ]]; then
+  host_env=prod
+else
+  host_env=""
+fi
+if [[ -n "$host_env" && "$host_env" != fit && "$host_env" != prod ]]; then
+  echo "Unexpected host environment '$host_env' in /etc/aura-api/host-env (expected fit or prod); fix the file first." >&2
+  exit 1
+fi
+if [[ -z "$host_env" && -d /var/lib/aura-fit && -d /var/lib/aura-prod ]]; then
+  echo "Both /var/lib/aura-fit and /var/lib/aura-prod exist; refusing to guess this host's environment." >&2
+  exit 1
+fi
+if [[ -n "$host_env" && "$host_env" != "$env_name" ]]; then
+  echo "This host is already '$host_env'; refusing to re-bootstrap it as '$env_name'." >&2
+  exit 1
+fi
 export DEBIAN_FRONTEND=noninteractive
 
 # Low-memory hosts (E2.1.Micro has 1 GB) need swap for apt and the .NET API.
@@ -72,20 +114,29 @@ fi
 # Releases are root-owned and read-only to the service.
 install -d -o root -g root -m 0755 /opt/aura-api /opt/aura-api/releases
 # Durable FIT data: only the service user can read or write it.
-install -d -o aura -g aura -m 0700 /var/lib/aura-fit /var/lib/aura-fit/private-media /var/lib/aura-fit/import
-install -d -o root -g root -m 0700 /var/backups/aura-fit /etc/aura-api
+install -d -o aura -g aura -m 0700 "/var/lib/$name" "/var/lib/$name/private-media" "/var/lib/$name/import"
+install -d -o root -g root -m 0700 "/var/backups/$name" /etc/aura-api
+# Holds only the environment name (no secret). Mode 0644, but /etc/aura-api is
+# root-only, so it is read by the root-run deploy, backup, and test-client scripts.
+echo "$env_name" > /etc/aura-api/host-env
+chmod 0644 /etc/aura-api/host-env
 
-install -o root -g root -m 0755 "$here/backup-fit.sh" /usr/local/sbin/aura-fit-backup
-install -o root -g root -m 0644 "$here/aura-api.service" /etc/systemd/system/aura-api.service
-install -o root -g root -m 0644 "$here/aura-fit-backup.service" /etc/systemd/system/aura-fit-backup.service
-install -o root -g root -m 0644 "$here/aura-fit-backup.timer" /etc/systemd/system/aura-fit-backup.timer
+# The unit files in this directory are written for FIT; render them for $env_name.
+render() { sed -e "s#aura-fit#$name#g" -e "s#FIT#$env_label#g" "$1"; }
+install -o root -g root -m 0755 "$here/backup-fit.sh" "/usr/local/sbin/$name-backup"
+render "$here/aura-api.service" > /etc/systemd/system/aura-api.service
+render "$here/aura-fit-backup.service" > "/etc/systemd/system/$name-backup.service"
+render "$here/aura-fit-backup.timer" > "/etc/systemd/system/$name-backup.timer"
+chmod 0644 /etc/systemd/system/aura-api.service "/etc/systemd/system/$name-backup.service" "/etc/systemd/system/$name-backup.timer"
 
 systemctl daemon-reload
 systemctl enable aura-api.service
-systemctl enable --now aura-fit-backup.timer
+systemctl enable --now "$name-backup.timer"
 
+env_example=aura-api.env.example
+[[ "$env_name" == prod ]] && env_example=aura-api.prod.env.example
 echo
-echo "Host prepared. Next:"
-echo "  1. Fill /etc/aura-api/aura-api.env from aura-api.env.example (mode 0600)."
+echo "$env_label host prepared. Next:"
+echo "  1. Fill /etc/aura-api/aura-api.env from $env_example (mode 0600)."
 echo "  2. sudo cloudflared service install <tunnel-token>"
-echo "  3. From your workstation: deploy/oci-fit/deploy-fit.sh <ssh-target>"
+echo "  3. From your workstation: deploy/oci-fit/deploy-fit.sh <ssh-target> --env $env_name"
