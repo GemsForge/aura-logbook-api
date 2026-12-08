@@ -17,6 +17,7 @@ This index separates current project guidance from preserved historical material
 | Post-deployment API and UI smoke check | [Deployment smoke check](deployment/post-deploy-smoke.md) |
 | Cloudflare FIT web hosting and protected API proxy | [Cloudflare FIT hosting](deployment/cloudflare-fit.md) |
 | OCI FIT API host: service, Tunnel connector, deploy, backups | [OCI FIT API host](deployment/oci-fit-host.md) |
+| SSH to the OCI hosts through Cloudflare Tunnel, break-glass access | [OCI SSH access](deployment/oci-ssh-access.md) |
 
 ## Product and experience guidance
 

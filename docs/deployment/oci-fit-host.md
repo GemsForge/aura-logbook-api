@@ -46,7 +46,7 @@ secrets are intentionally not stored here; look them up in the OCI console.
 | Boot volume | Default, about 46.6 GB, in-transit encryption enabled |
 | VCN / subnet | `vcn-20261207-0156` (`10.0.0.0/16`), public `subnet-20261207-0156` (`10.0.0.0/24`), both created by the instance wizard |
 | Addresses | Private `10.0.0.33`; ephemeral public IPv4 on the primary VNIC (in the OCI console and the operator's `~/.ssh/config` `Host aura-fit` entry) |
-| SSH | `ubuntu` via alias `aura-fit`, dedicated ed25519 key `~/.ssh/aura_fit_ed25519` (comment `aura-fit-oci`) on the operator workstation |
+| SSH | `ubuntu` via alias `aura-fit`, dedicated ed25519 key `~/.ssh/aura_fit_ed25519` (comment `aura-fit-oci`) on the operator workstation; through Cloudflare Tunnel at `aura-ssh-fit.gemsforge.com` ([SSH access](oci-ssh-access.md)) |
 
 - **Why Micro:** Ampere `VM.Standard.A1.Flex` returned **Out of capacity** in
   all three Ashburn ADs (AD-1, AD-2, AD-3) on 2026-12-07. The scripts still
@@ -54,10 +54,11 @@ secrets are intentionally not stored here; look them up in the OCI console.
   image list stays filtered to the wrong architecture.
 - **Public IP:** the wizard would not assign a public IPv4 while also creating
   the subnet, so an ephemeral public IP was attached afterwards (step 1).
-- **Security list** (Default Security List for the VCN): ingress TCP 22 only
-  from the operator's single home IP (`/32`); ICMP rules left at defaults; no
-  other ingress. The API is never exposed. If the home IP changes, update that
-  rule in the console.
+- **Security list** (Default Security List for the VCN): originally ingress
+  TCP 22 only from the operator's single home IP (`/32`); ICMP rules left at
+  defaults; no other ingress. The API is never exposed. Since #516, SSH goes
+  through Cloudflare Tunnel and the TCP 22 rule is removed; see
+  [SSH access](oci-ssh-access.md) for the break-glass procedure.
 - **Connectivity:** SSH login and outbound HTTPS from the VM verified.
 - **Bootstrap:** `deploy/oci-fit/bootstrap-host.sh` run on 2026-12-07 (swap,
   updates, `sqlite3`, `cloudflared`, `aura` user, directories, units).
@@ -128,8 +129,10 @@ not upgrade to Pay As You Go, and pick only resources marked **Always Free**.
    - SSH: upload your public key. Keep the private key off shared storage.
    - Boot volume: default 50 GB is enough to start.
 3. In the subnet's **security list**, restrict the SSH (22/tcp) ingress source
-   to your own IP address. Add **no** other ingress rules; the API is never
-   exposed directly.
+   to your own IP address for the initial setup. Add **no** other ingress
+   rules; the API is never exposed directly. Once the Tunnel is connected
+   (step 4), move SSH onto it and remove this rule
+   ([SSH access](oci-ssh-access.md)).
 4. If the console reports **Out of capacity** for A1, retry later or in another
    availability domain, or use the E2.1.Micro shape. Fall back to running FIT
    on a workstation only as a temporary measure.
@@ -207,6 +210,10 @@ ssh aura-fit 'sudo cloudflared service install <tunnel-token>'
 
 Type the token on the host only. `cloudflared` runs as its own systemd service
 and reconnects after reboots.
+
+Add the SSH route to the same tunnel (`aura-ssh-fit.gemsforge.com` →
+`ssh://localhost:22`, behind its own Access application) and switch the
+`aura-fit` alias to it as described in [SSH access](oci-ssh-access.md).
 
 Create the Access application **before** the public hostname, with no policy
 at first, so the hostname is never reachable unauthenticated. Pasting the

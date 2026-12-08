@@ -79,8 +79,9 @@ here; look them up in the OCI console or Cloudflare dashboard.
 | Instance | `aura-prod`, launched 2026-12-07 |
 | Shape | `VM.Standard.E2.1.Micro` (Always Free, x86_64, 1 GB); Ampere A1 was out of capacity |
 | Image | Canonical Ubuntu 24.04 (24.04.5 LTS) |
-| Network | FIT's VCN and public subnet; same security list (SSH from the operator's IP only, no other ingress) |
-| SSH | `ubuntu` via alias `aura-prod`, dedicated key `~/.ssh/aura_prod_ed25519` (comment `aura-prod-oci`) |
+| Network | FIT's VCN and public subnet; same security list (no SSH or other ingress since #516) |
+| SSH | `ubuntu` via alias `aura-prod`, dedicated key `~/.ssh/aura_prod_ed25519` (comment `aura-prod-oci`); through Cloudflare Tunnel at `aura-ssh-prod.gemsforge.com` ([SSH access](oci-ssh-access.md)) |
 
-The shared security list means one SSH rule covers both hosts. When the
-operator's IP changes, update that single rule.
+Both hosts share one security list. SSH reaches them only through their
+Cloudflare Tunnels behind Access, so the operator's IP no longer matters; see
+[SSH access](oci-ssh-access.md) for setup and the break-glass procedure.
