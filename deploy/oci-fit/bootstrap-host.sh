@@ -21,8 +21,9 @@
 #   - applies OS updates and enables unattended security upgrades
 #   - installs sqlite3 (backups) and cloudflared (Cloudflare's apt repo)
 #   - creates the unprivileged `aura` service user
-#   - creates /opt/aura-api, /var/lib/aura-<env>, /var/backups/aura-<env>,
-#     /etc/aura-api with least-privilege ownership
+#   - creates /opt/aura-api, /var/lib/aura-<env> (private-media, import,
+#     dataprotection-keys), /var/backups/aura-<env>, /etc/aura-api with
+#     least-privilege ownership
 #   - installs the API unit and the daily backup timer, rendered for <env>
 #
 # What it does NOT do (needs owner secrets or a release):
@@ -113,8 +114,10 @@ fi
 
 # Releases are root-owned and read-only to the service.
 install -d -o root -g root -m 0755 /opt/aura-api /opt/aura-api/releases
-# Durable FIT data: only the service user can read or write it.
-install -d -o aura -g aura -m 0700 "/var/lib/$name" "/var/lib/$name/private-media" "/var/lib/$name/import"
+# Durable data: only the service user can read or write it. dataprotection-keys
+# holds the API key ring (#512) that decrypts stored Spotify tokens.
+install -d -o aura -g aura -m 0700 "/var/lib/$name" "/var/lib/$name/private-media" "/var/lib/$name/import" \
+  "/var/lib/$name/dataprotection-keys"
 install -d -o root -g root -m 0700 "/var/backups/$name" /etc/aura-api
 # Holds only the environment name (no secret). Mode 0644, but /etc/aura-api is
 # root-only, so it is read by the root-run deploy, backup, and test-client scripts.

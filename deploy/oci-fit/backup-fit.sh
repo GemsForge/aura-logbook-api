@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Back up the Aura database and private media as one recovery set (#482, #507).
+# Back up the Aura database, private media, and Data Protection keys as one
+# recovery set (#482, #507, #512).
 #
 # Runs on an OCI host as root (from aura-<env>-backup.timer or before a
 # deploy). <env> comes from /etc/aura-api/host-env; without it (hosts
@@ -7,7 +8,8 @@
 # /var/lib/aura-<env> directory present, and the backup fails if that is
 # ambiguous. Uses SQLite's online backup API, so the API can keep running, then
 # archives the snapshot together with the private-media directory so journal
-# rows and their linked photos always restore together.
+# rows and their linked photos always restore together, plus the
+# dataprotection-keys directory so stored Spotify tokens stay decryptable.
 #
 # Environment overrides (defaults match the host's aura-api env example):
 #   AURA_FIT_DATA_DIR   durable data directory   (/var/lib/aura-<env>)
@@ -44,6 +46,7 @@ backup_dir="${AURA_FIT_BACKUP_DIR:-/var/backups/$name}"
 keep="${AURA_FIT_KEEP:-14}"
 db_file="$data_dir/auralogbook-$env_name.db"
 media_dir="$data_dir/private-media"
+keys_dir="$data_dir/dataprotection-keys"
 
 if ! [[ "$keep" =~ ^[1-9][0-9]*$ ]]; then
   echo "AURA_FIT_KEEP must be a positive integer" >&2
@@ -76,6 +79,11 @@ fi
 
 if [[ -d "$media_dir" ]]; then
   cp -a "$media_dir" "$work/$name/private-media"
+fi
+# Key ring XML is small and append-only; without it a restored database's
+# protected Spotify tokens cannot be read on a rebuilt host (#512).
+if [[ -d "$keys_dir" ]]; then
+  cp -a "$keys_dir" "$work/$name/dataprotection-keys"
 fi
 
 archive="$backup_dir/$name-$stamp.tar.gz"
