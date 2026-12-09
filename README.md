@@ -212,6 +212,7 @@ Manual smoke test: run `npm run dev`, open the UI and Swagger URLs above, exerci
 - [Cloudflare FIT hosting and Access-protected API proxy](docs/deployment/cloudflare-fit.md)
 - [OCI FIT API host runbook](docs/deployment/oci-fit-host.md)
 - [OCI Production API host runbook](docs/deployment/oci-prod-host.md)
+- [OCI SSH access through Cloudflare Tunnel](docs/deployment/oci-ssh-access.md)
 
 ## License
 

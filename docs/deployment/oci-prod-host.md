@@ -71,6 +71,32 @@ here; look them up in the OCI console or Cloudflare dashboard.
   `aura.gemsforge.com` is limited to the owner's email by Cloudflare Access,
   and the API hostname admits only the Production Pages service token.
 
+## Recovery rehearsals
+
+Rehearse rollback and restore after any change to the deploy, backup, or
+restore steps. Record Production rehearsals here and FIT rehearsals in the
+[FIT runbook](oci-fit-host.md#restore-fit-data-from-a-backup).
+
+- **Code rollback.** A rollback starts the previous release against the live
+  database: on startup it applies that release's migrations and, when
+  `Database:ImportReflectionsOnStartup` is on (the default), re-imports its
+  curated reflections. Rehearse it on Production only when the previous
+  release has the same migrations and curated content as the current one;
+  otherwise rehearse it on FIT.
+- **Data restore.** Rehearse on FIT (or a scratch copy of the data), never on
+  Production once it holds user data: a restore overwrites everything written
+  since the archive. Fingerprint the data right after the backup (a SHA-256 of
+  the database's logical dump, the per-table row counts, and a SHA-256 over
+  the sorted per-file hashes of the media folder), then change some database or media content, restore, and expect the
+  fingerprint to match the one taken after the backup. Key files are merged,
+  never removed, so keys added after the backup remain; check only that every
+  archived key file is still present and unchanged.
+
+| Date | Release | Rehearsal | Result |
+| --- | --- | --- | --- |
+| 2026-12-08 | `1f670c8` | Code rollback: `--rollback` to `2bca577`, then `--rollback` again | Pass. Both switches were healthy; the first was timed at 7.5 s with 0 restarts (the second was not timed). `2bca577` predates key persistence (#512), so it used an in-memory key ring while active; `1f670c8` reloaded the persisted key. The public API still returned 403 without the service token. |
+| 2026-12-08 | `1f670c8` | Data restore: fresh backup, then the restore block above, run unchanged | Pass. The fingerprint was identical before and after (30 tables, 39 migrations, reference data only, no users, one key, no media). The API was healthy, and the safety backup was written. Run on Production before it held user data; the archive equalled the live data, so this proves the steps run cleanly, not that a restore replaces changed data. |
+
 ## Current Production host
 
 | Item | Value |
@@ -79,8 +105,9 @@ here; look them up in the OCI console or Cloudflare dashboard.
 | Instance | `aura-prod`, launched 2026-12-07 |
 | Shape | `VM.Standard.E2.1.Micro` (Always Free, x86_64, 1 GB); Ampere A1 was out of capacity |
 | Image | Canonical Ubuntu 24.04 (24.04.5 LTS) |
-| Network | FIT's VCN and public subnet; same security list (SSH from the operator's IP only, no other ingress) |
-| SSH | `ubuntu` via alias `aura-prod`, dedicated key `~/.ssh/aura_prod_ed25519` (comment `aura-prod-oci`) |
+| Network | FIT's VCN and public subnet; same security list (since #516 no SSH ingress; ICMP only) |
+| SSH | `ubuntu` via alias `aura-prod`, dedicated key `~/.ssh/aura_prod_ed25519` (comment `aura-prod-oci`); through Cloudflare Tunnel at `aura-ssh-prod.gemsforge.com` ([SSH access](oci-ssh-access.md)) |
 
-The shared security list means one SSH rule covers both hosts. When the
-operator's IP changes, update that single rule.
+Both hosts share one security list. SSH reaches them only through their
+Cloudflare Tunnels behind Access, so the operator's IP no longer matters; see
+[SSH access](oci-ssh-access.md) for setup and the break-glass procedure.
