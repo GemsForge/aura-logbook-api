@@ -18,6 +18,7 @@ This index separates current project guidance from preserved historical material
 | Cloudflare FIT web hosting and protected API proxy | [Cloudflare FIT hosting](deployment/cloudflare-fit.md) |
 | OCI FIT API host: service, Tunnel connector, deploy, backups | [OCI FIT API host](deployment/oci-fit-host.md) |
 | SSH to the OCI hosts through Cloudflare Tunnel, break-glass access | [OCI SSH access](deployment/oci-ssh-access.md) |
+| Automatic FIT API deploys from `staging` and their one-time setup | [Automatic FIT API deploys](deployment/fit-api-auto-deploy.md) |
 
 ## Product and experience guidance
 

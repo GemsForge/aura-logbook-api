@@ -1,0 +1,133 @@
+name: Deploy FIT API
+
+# Deploys the Aura API to the FIT host whenever API code lands on `staging`
+# (#522), so the FIT site (Cloudflare Pages, which already deploys `staging`)
+# and its API stay in step for phone testing.
+#
+# - FIT only. Production deploys stay manual from a reviewed origin/master
+#   (deploy/oci-fit/deploy-fit.sh --env prod); this workflow never passes --env prod,
+#   and the host refuses a mismatched environment anyway.
+# - Tests run first; a failing suite deploys nothing.
+# - The deploy itself is deploy/oci-fit/deploy-fit.sh: pre-deploy backup,
+#   atomic switch, loopback health check, automatic revert on failure.
+# - The runner reaches the host only through the existing Cloudflare Tunnel SSH
+#   route, authenticated by a dedicated Access service token and a dedicated
+#   deploy key. Public port 22 stays closed. The host key is pinned.
+# - Credentials live in the `fit` GitHub environment. One-time setup:
+#   docs/deployment/fit-api-auto-deploy.md.
+on:
+  push:
+    branches: [staging]
+    paths:
+      - 'AuraLogbook.Api/**'
+      - 'AuraLogbook.Api.Tests/**'
+      - '*.sln'
+      - 'deploy/oci-fit/deploy-fit.sh'
+      - '.github/workflows/deploy-fit-api.yml'
+  # Manual run (for example after a host rebuild). GitHub lists it in the
+  # Actions tab once this file is also on the default branch.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; a newer push waits rather than cancelling a deploy
+# half-way through a release switch.
+concurrency:
+  group: aura-fit-api-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Test and deploy API to FIT
+    # Only the integration branch of this repository; never forks or other refs.
+    if: github.repository == 'GemsForge/aura-logbook-api' && github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: fit
+      url: https://aura-staging.gemsforge.com
+    env:
+      # Tunnel SSH hostname for the FIT host (docs/deployment/oci-ssh-access.md).
+      FIT_SSH_HOSTNAME: aura-ssh-fit.gemsforge.com
+      # Fixed known_hosts label for the pinned FIT host key; must match the
+      # first field of the FIT_SSH_KNOWN_HOSTS secret.
+      FIT_HOST_KEY_ALIAS: aura-fit-host
+    steps:
+      - name: Check deploy secrets are configured
+        env:
+          SSH_KEY: ${{ secrets.FIT_SSH_PRIVATE_KEY }}
+          KNOWN_HOSTS: ${{ secrets.FIT_SSH_KNOWN_HOSTS }}
+          ACCESS_ID: ${{ secrets.FIT_ACCESS_CLIENT_ID }}
+          ACCESS_SECRET: ${{ secrets.FIT_ACCESS_CLIENT_SECRET }}
+        run: |
+          missing=()
+          [[ -n "$SSH_KEY" ]] || missing+=(FIT_SSH_PRIVATE_KEY)
+          [[ -n "$KNOWN_HOSTS" ]] || missing+=(FIT_SSH_KNOWN_HOSTS)
+          [[ -n "$ACCESS_ID" ]] || missing+=(FIT_ACCESS_CLIENT_ID)
+          [[ -n "$ACCESS_SECRET" ]] || missing+=(FIT_ACCESS_CLIENT_SECRET)
+          if ((${#missing[@]})); then
+            echo "::error::Missing fit environment secrets: ${missing[*]}. See docs/deployment/fit-api-auto-deploy.md."
+            exit 1
+          fi
+          if ! grep -q "^${FIT_HOST_KEY_ALIAS} " <<<"$KNOWN_HOSTS"; then
+            echo "::error::FIT_SSH_KNOWN_HOSTS must start with '${FIT_HOST_KEY_ALIAS} '."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Run API and migration tests
+        run: dotnet test AuraLogbook.sln --configuration Release
+
+      - name: Install cloudflared
+        # Cloudflare's signed apt repository (developers.cloudflare.com/cloudflare-one/
+        # networks/connectors/cloudflare-tunnel/downloads/).
+        run: |
+          sudo mkdir -p --mode=0755 /usr/share/keyrings
+          curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg | sudo tee /usr/share/keyrings/cloudflare-main.gpg >/dev/null
+          echo 'deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared any main' | sudo tee /etc/apt/sources.list.d/cloudflared.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq cloudflared
+          cloudflared --version
+
+      - name: Configure SSH through Cloudflare Tunnel
+        env:
+          SSH_KEY: ${{ secrets.FIT_SSH_PRIVATE_KEY }}
+          KNOWN_HOSTS: ${{ secrets.FIT_SSH_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          umask 077
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/aura_fit_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # cloudflared reads the Access service token from TUNNEL_SERVICE_TOKEN_ID/SECRET,
+          # set on the deploy step only, so no credential is written to this file.
+          cat > ~/.ssh/config <<EOF
+          Host aura-fit
+            HostName ${FIT_SSH_HOSTNAME}
+            HostKeyAlias ${FIT_HOST_KEY_ALIAS}
+            User ubuntu
+            IdentityFile ~/.ssh/aura_fit_deploy
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            BatchMode yes
+            ConnectTimeout 30
+            ServerAliveInterval 15
+            ProxyCommand cloudflared access ssh --hostname %h
+          EOF
+
+      - name: Deploy to FIT
+        env:
+          TUNNEL_SERVICE_TOKEN_ID: ${{ secrets.FIT_ACCESS_CLIENT_ID }}
+          TUNNEL_SERVICE_TOKEN_SECRET: ${{ secrets.FIT_ACCESS_CLIENT_SECRET }}
+        run: deploy/oci-fit/deploy-fit.sh aura-fit --env fit
+
+      - name: Remove SSH credentials
+        if: always()
+        run: rm -f ~/.ssh/aura_fit_deploy ~/.ssh/config

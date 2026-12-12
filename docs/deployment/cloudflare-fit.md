@@ -136,6 +136,9 @@ artifact independently. Treat data recovery separately: take a backup first
 and use [database recovery](../database-recovery.md). Do not delete or restore
 over Production data as a first response.
 
+API releases to the FIT host can deploy automatically from `staging`; see
+[Automatic FIT API deploys](fit-api-auto-deploy.md).
+
 ## Current issues
 
 - [#477 FIT API host, Tunnel, and data boundary](https://github.com/GemsForge/aura-logbook-api/issues/477)
@@ -144,5 +147,6 @@ over Production data as a first response.
 - [#483 Pages API proxy](https://github.com/GemsForge/aura-logbook-api/issues/483)
 - [#484 local API lifecycle controls](https://github.com/GemsForge/aura-logbook-api/issues/484)
 - [#485 synthetic client selector](https://github.com/GemsForge/aura-logbook-api/issues/485)
+- [#522 automatic FIT API deploys](https://github.com/GemsForge/aura-logbook-api/issues/522)
 
 See [Cloudflare Pages build settings](https://developers.cloudflare.com/pages/configuration/build-configuration/), [Pages Functions routing](https://developers.cloudflare.com/pages/functions/routing/), [Pages bindings and secrets](https://developers.cloudflare.com/pages/functions/bindings/), [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectivity-options/), and [Access service tokens](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/) for current provider instructions.
