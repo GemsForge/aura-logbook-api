@@ -8,8 +8,13 @@
 export function formatDegree(value: string): string {
   const numeric = Number(value);
   if (value.trim() === "" || !Number.isFinite(numeric)) return value.trimEnd().endsWith("°") ? value : `${value}°`;
-  // The small epsilon keeps binary rounding (e.g. 14.35 * 60 = 860.999…) from dropping a minute.
-  const totalMinutes = Math.floor(Math.abs(numeric) * 60 + 1e-6);
+  const absolute = Math.abs(numeric);
+  const scaled = absolute * 60;
+  // A tolerance of a few units in the last place absorbs binary rounding (14.35 * 60 = 860.999…
+  // becomes 861) without lifting genuinely late values: 29.999999999 * 60 = 1799.99999994 stays 1799.
+  const tolerance = scaled * Number.EPSILON * 8;
+  // The cap keeps the result inside the value's own whole degree, so it never carries into the next one.
+  const totalMinutes = Math.min(Math.floor(scaled + tolerance), Math.floor(absolute) * 60 + 59);
   const degrees = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
   const sign = numeric < 0 && totalMinutes > 0 ? "-" : "";

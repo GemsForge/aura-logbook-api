@@ -11,6 +11,10 @@ describe("formatDegree", () => {
 
   it("never rounds a late-sign position up to 30°", () => {
     expect(formatDegree("29.9999")).toBe("29°59′");
+    // Values a hair below a whole degree must not be carried over by the rounding tolerance.
+    expect(formatDegree("29.999999999")).toBe("29°59′");
+    expect(formatDegree("12.999999999")).toBe("12°59′");
+    expect(formatDegree("0.999999999")).toBe("0°59′");
   });
 
   it("does not lose a minute to binary rounding", () => {
