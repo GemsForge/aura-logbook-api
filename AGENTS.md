@@ -87,6 +87,7 @@ Local facts for GemsForge/aura-logbook-api. Where they differ from the shared bl
 - Treat `sources/` project mirrors as read-only when present.
 - Read the issue, relevant local guidance and the current implementation before changing code. Prefer the smallest complete change and preserve established React/.NET boundaries.
 - Keep aura interpretation optional and non-diagnostic.
+- Privacy-sensitive decisions need the owner: what journal, mood or spiritual data is collected, stored, shared or shown, and to whom.
 - Never claim a feature, check or deployment is complete without evidence.
 - Code documentation rule: every code change includes an accurate documentation comment for the changed behavior or public contract: focused comments for implementation logic, JSDoc/TSDoc for JavaScript and TypeScript APIs and reusable components, and XML documentation comments for C#/.NET APIs. Explain intent, invariants, inputs, outputs or constraints; no empty comments added just to satisfy the rule. Update nearby comments a change makes stale.
 
@@ -101,4 +102,4 @@ Local facts for GemsForge/aura-logbook-api. Where they differ from the shared bl
 
 ### Managed files (don't hand-edit here)
 - The shared block above, `.github/agents/*.agent.md` and `.claude/skills/` come from GemsForge/platform (run its installer to update them).
-- `.github/workflows/gemsforge-policy.yml`, `commit-policy.yml`, `sync-issue-metadata.yml` and `sync-labels.yml` call GemsForge/.github `@v1`; change policy there. Per-repository settings: `PROJECT_NUMBER` and `PROJECTS_TOKEN`.
+- `.github/workflows/gemsforge-policy.yml`, `commit-policy.yml`, `sync-issue-metadata.yml` and `sync-labels.yml` call GemsForge/.github `@v1`; change policy there. Per-repository settings: `ALLOWED_BASE_BRANCHES`, `REQUIRE_CLOSING_KEYWORD`, `PROJECT_NUMBER` and `PROJECTS_TOKEN`.

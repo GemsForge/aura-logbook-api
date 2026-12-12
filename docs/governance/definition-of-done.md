@@ -13,7 +13,7 @@ A story is done for review when:
 - Applicable automated checks pass.
 - A sprint delivery report records evidence, outstanding work, and the requested approval.
 
-Merge and deployment remain separate approvals.
+The Builder merges a Reviewer-approved story PR with green CI into `staging`; release PRs into `master` and deployment need the owner.
 
 ## Verification matrix
 
