@@ -22,6 +22,7 @@ This repository participates in the GemsForge shared Actions standard. The stand
 - Do not replace this adapter with a shared workflow if doing so would weaken existing policy enforcement.
 - `staging` is the integration branch before `master`. Validation workflows (`ui-checks.yml`, `database-validation.yml`, `deployment-smoke-tests.yml`) run on pushes to both `staging` and `master`.
 - There is no automated production deployment workflow. The Azure release workflow (`deploy.yml`) was retired in #494; a replacement host gets its own story. Run `deployment-smoke.yml` manually after a deployment.
+- `deploy-fit-api.yml` (#522) deploys the API to the FIT host only, on pushes to `staging`, after the API tests pass. Its credentials are in the `fit` GitHub environment, limited to `staging`; see `docs/deployment/fit-api-auto-deploy.md`.
 
 ## Change process
 
