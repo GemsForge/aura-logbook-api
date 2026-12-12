@@ -37,7 +37,7 @@ Date:
 
 ## Stop condition
 
-Stop here when the listed checks are complete, then return a delivery report. Do not merge, deploy, close the issue, change Projects status, or begin another story without explicit approval.
+Stop here when the listed checks are complete and hand the PR to the Reviewer. Once the Reviewer approves and CI is green, the Builder merges the story PR into `staging` and returns a delivery report. Do not deploy, close issues other than through the merged story PR, or change Projects status beyond the sync workflow without explicit approval.
 
 ## Decision needed
 
