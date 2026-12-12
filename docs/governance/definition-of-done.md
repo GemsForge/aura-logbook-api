@@ -1,6 +1,6 @@
 # Definition of Done and verification matrix
 
-This matrix supplements .github/ISSUE_WORKFLOW.md and the repository README. It does not replace local policy.
+This matrix supplements `docs/story-and-delivery-workflows.md` and the repository README. It does not replace local policy.
 
 ## Definition of Done
 
