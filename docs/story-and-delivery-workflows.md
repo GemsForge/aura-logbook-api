@@ -23,7 +23,7 @@ Pull requests from issue-numbered branches target `staging` and require review b
 Changes reach `master` (production) only through a release story (GemsForge/platform `standards/git-and-release.md`). The shared branch policy accepts pull requests only from `<type>/<issue-number>-<short-description>` branches, so `staging` itself cannot be the head of a release pull request. To release:
 
 1. Create a release story, for example `chore(infrastructure): release staging to master`, that lists the issues being released.
-2. Cut `chore/<issue>-release-<date>` (for example `chore/530-release-2026-12-12`) from the current `staging` tip and open a pull request into `master` that references that story. The owner merges it.
+2. Cut `chore/<issue>-release-<date>` (the date as `YYYY-MM-DD`) from the current `staging` tip and open a pull request into `master` that references that story. The owner merges it.
 3. After the release merges, confirm `staging` and `master` point at equivalent trees.
 
 **No hotfixes straight into `master`** (owner decision, 12 Dec 2026, in the Professional Portfolio project chat: "no hot fixes, straight into master. That's not good practice."; recorded in #529 and GemsForge/platform `decisions/0005-no-hotfixes-into-master.md`). An urgent production fix is a `fix/<issue>-…` story: PR into `staging`, Reviewer verdict, Builder merge, then a release PR into `master` cut as soon as the fix lands. Nothing else merges into `master`.
