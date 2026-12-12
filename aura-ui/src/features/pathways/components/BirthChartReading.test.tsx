@@ -56,4 +56,18 @@ describe("birth chart placement presentation", () => {
     expect(screen.getByText("12° · House 4")).toBeInTheDocument();
     expect(screen.queryByText("0° · House 1")).not.toBeInTheDocument();
   });
+
+  it("shows fractional provider degrees as truncated degrees and arc minutes", async () => {
+    vi.mocked(getNatalChart).mockResolvedValue({ provider: "Chart provider", retrievedAt: "2026-12-12", chart: { placements: [{ name: "Sun", sign: "Virgo", degree: 29.434813105926196, house: 9 }] } });
+    render(<BirthChartReading enabled />);
+    expect(await screen.findByText("29°26′ · House 9")).toBeInTheDocument();
+    expect(screen.queryByText(/29\.434813/)).not.toBeInTheDocument();
+  });
+
+  it("reduces an absolute longitude fallback into its sign before display", async () => {
+    vi.mocked(getNatalChart).mockResolvedValue({ provider: "Chart provider", retrievedAt: "2026-12-12", chart: { placements: [{ name: "Sun", sign: "Sagittarius", longitude: 245.5 }] } });
+    render(<BirthChartReading enabled />);
+    expect(await screen.findByText("5°30′")).toBeInTheDocument();
+    expect(screen.queryByText(/245/)).not.toBeInTheDocument();
+  });
 });

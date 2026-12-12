@@ -3,6 +3,7 @@ import Box from "@mui/joy/Box";
 import Button from "@mui/joy/Button";
 import Typography from "@mui/joy/Typography";
 import { getNatalChart, type NatalChart } from "@/features/pathways/astrologyApi";
+import { formatDegree, longitudeToSignDegree } from "@/features/pathways/chartDegree";
 import { InsightFeedback } from "@/features/pathways/components/InsightFeedback";
 import { PathwayReflectionPrompt } from "@/features/pathways/components/PathwayReflectionPrompt";
 
@@ -81,7 +82,7 @@ export function BirthChartReading({ enabled, selectedMoonSign }: { enabled: bool
             {selected && <Box aria-live="polite" aria-atomic="true" sx={{ mt: 2, minWidth: 0 }}>
               <Typography component="h3" level="title-md">{lens?.title ?? selected.name}</Typography>
               <Typography level="body-sm" color="neutral" sx={{ mt: .75, lineHeight: 1.6 }}>{lens?.text}</Typography>
-              {(selected.degree || selected.house) && <Typography level="body-xs" color="neutral" sx={{ mt: 1 }}>{[selected.degree ? `${selected.degree}°` : null, selected.house ? `House ${selected.house}` : null].filter(Boolean).join(" · ")}</Typography>}
+              {(selected.degree || selected.house) && <Typography level="body-xs" color="neutral" sx={{ mt: 1 }}>{[selected.degree ? formatDegree(selected.degree) : null, selected.house ? `House ${selected.house}` : null].filter(Boolean).join(" · ")}</Typography>}
             </Box>}
             <Typography level="body-xs" color="neutral" sx={{ mt: 1.5 }}>{chart?.provider} · A symbolic reference for reflection, not a prediction or diagnosis.</Typography>
             <InsightFeedback pathway="energy" moduleKey="daily-astrology" insightType="birth-chart-placement" hideContentWhenNotForMe>
@@ -110,7 +111,7 @@ function readPlacements(chart: unknown): ChartPlacement[] {
       found.set(name.toLowerCase(), {
         name: formatPointName(name),
         sign,
-        degree: firstNumberOrString(record, ["degree", "longitude", "position"]),
+        degree: readSignDegree(record),
         house: firstNumberOrString(record, ["house", "house_number"]),
       });
     }
@@ -119,6 +120,20 @@ function readPlacements(chart: unknown): ChartPlacement[] {
   };
   visit(chart);
   return [...found.values()];
+}
+
+/**
+ * Reads the in-sign degree. A provider `degree` is already within the sign; a numeric
+ * `longitude`/`position` fallback is absolute (0–360°), so it is reduced into the sign
+ * before display instead of being shown as if it were an in-sign degree.
+ */
+function readSignDegree(record: Record<string, unknown>): string | undefined {
+  const degree = firstNumberOrString(record, ["degree"]);
+  if (degree !== undefined) return degree;
+  const longitude = firstNumberOrString(record, ["longitude", "position"]);
+  if (longitude === undefined) return undefined;
+  const numeric = Number(longitude);
+  return longitude.trim() !== "" && Number.isFinite(numeric) ? String(longitudeToSignDegree(numeric)) : longitude;
 }
 
 /** Reads a known placement label from a provider object. */
