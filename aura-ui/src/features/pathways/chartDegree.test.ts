@@ -34,4 +34,11 @@ describe("longitudeToSignDegree", () => {
     expect(longitudeToSignDegree(359.75)).toBe(29.75);
     expect(longitudeToSignDegree(-10)).toBe(20);
   });
+
+  it("doesn't lose a minute to binary noise from a large longitude", () => {
+    expect(longitudeToSignDegree(330.15)).toBe(0.15);
+    expect(formatDegree(String(longitudeToSignDegree(30.15)))).toBe("0°9′");
+    expect(formatDegree(String(longitudeToSignDegree(245.35)))).toBe("5°21′");
+    expect(formatDegree(String(longitudeToSignDegree(59.999999999)))).toBe("29°59′");
+  });
 });

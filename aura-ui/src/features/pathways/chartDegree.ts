@@ -24,7 +24,15 @@ export function formatDegree(value: string): string {
 /**
  * Converts an absolute ecliptic longitude (0–360°) into the degree within its 30° sign,
  * e.g. `245.5` -> `5.5`. Used only when a provider omits the in-sign `degree` field.
+ * The remainder is cleaned to 12 decimals so binary noise from the larger longitude
+ * (330.15 % 30 = 0.149999…) can't cost a minute; the result is always in [0, 30).
  */
 export function longitudeToSignDegree(longitude: number): number {
-  return ((longitude % 30) + 30) % 30;
+  // `%` is exact for finite doubles; only negative longitudes need the +30 shift.
+  const remainder = longitude % 30;
+  const inSign = remainder < 0 ? remainder + 30 : remainder;
+  if (inSign >= 30) return 0;
+  const cleaned = Number(inSign.toFixed(12));
+  // Rounding a value a hair below 30 must not produce 30; keep the unrounded value then.
+  return cleaned < 30 ? cleaned : inSign;
 }
