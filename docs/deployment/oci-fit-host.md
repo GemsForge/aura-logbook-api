@@ -185,9 +185,15 @@ sudo install -o root -g root -m 0600 ~/aura-api.env /etc/aura-api/aura-api.env &
   specific build can still be checked, and they stay behind the same Access app.
 - Pages issues the custom-domain certificate over HTTP, which Access would
   intercept. A narrow Access app, **Aura FIT UI certificate validation**, bypasses
-  only `aura-staging.gemsforge.com/.well-known/*` so validation and renewals
-  succeed; every other path still requires sign-in. Keep it while the domain is
-  in use.
+  only `aura-staging.gemsforge.com/.well-known/acme-challenge/*` so validation and
+  renewals succeed; every other path, including the rest of `/.well-known/`, still
+  requires sign-in. Keep it while the domain is in use, and keep it no wider than
+  the ACME path, which is the only one
+  [Pages needs](https://developers.cloudflare.com/pages/platform/known-issues/#custom-domains).
+  [Decision](https://claude.ai/code/project/chan_01LNxjmv1iN2fS25CcTkB2K2?thread=cmsg_01LNxjmv1iN2fS25CcTkB2K23k816i2q4H91HQUL7L5eKS) (Dec 14 2026): narrowed from `/.well-known/*` after Security Insights
+  flagged it as an overprovisioned Access policy. Anything else ever served
+  under `/.well-known/` (for example `assetlinks.json`) needs its own exact-path
+  bypass, never a wider wildcard.
 - Generate a new FIT-only `Jwt__Key` (`openssl rand -base64 48`). Use FIT
   provider keys and callbacks; never reuse Production values or data.
 - Do not paste secret values into chat, issues, logs, or commits.
