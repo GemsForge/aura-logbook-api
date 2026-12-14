@@ -70,6 +70,10 @@ here; look them up in the OCI console or Cloudflare dashboard.
   ([#476](https://github.com/GemsForge/aura-logbook-api/issues/476)), the UI at
   `aura.gemsforge.com` is limited to the owner's email by Cloudflare Access,
   and the API hostname admits only the Production Pages service token.
+  **Aura Production UI certificate validation** bypasses Access only on
+  `aura.gemsforge.com/.well-known/acme-challenge/*` so Pages can renew the
+  certificate; see the matching FIT note in the
+  [FIT runbook](oci-fit-host.md) (narrowed from `/.well-known/*` on Dec 13 2026).
 
 ## Recovery rehearsals
 
