@@ -73,7 +73,7 @@ here; look them up in the OCI console or Cloudflare dashboard.
   **Aura Production UI certificate validation** bypasses Access only on
   `aura.gemsforge.com/.well-known/acme-challenge/*` so Pages can renew the
   certificate; see the matching FIT note in the
-  [FIT runbook](oci-fit-host.md) (narrowed from `/.well-known/*` on Dec 14 2026).
+  [FIT runbook](oci-fit-host.md) (narrowed from `/.well-known/*` on Dec 13 2026).
 
 ## Recovery rehearsals
 

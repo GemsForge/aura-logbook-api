@@ -190,7 +190,7 @@ sudo install -o root -g root -m 0600 ~/aura-api.env /etc/aura-api/aura-api.env &
   requires sign-in. Keep it while the domain is in use, and keep it no wider than
   the ACME path, which is the only one
   [Pages needs](https://developers.cloudflare.com/pages/platform/known-issues/#custom-domains).
-  [Decision](https://claude.ai/code/project/chan_01LNxjmv1iN2fS25CcTkB2K2?thread=cmsg_01LNxjmv1iN2fS25CcTkB2K23k816i2q4H91HQUL7L5eKS) (Dec 14 2026): narrowed from `/.well-known/*` after Security Insights
+  [Decision](https://claude.ai/code/project/chan_01LNxjmv1iN2fS25CcTkB2K2?thread=cmsg_01LNxjmv1iN2fS25CcTkB2K23k816i2q4H91HQUL7L5eKS) (Dec 13 2026): narrowed from `/.well-known/*` after Security Insights
   flagged it as an overprovisioned Access policy. Anything else ever served
   under `/.well-known/` (for example `assetlinks.json`) needs its own exact-path
   bypass, never a wider wildcard.
