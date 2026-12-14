@@ -35,8 +35,9 @@ Date:
 
 ## Approval checkpoint
 
-- User decision: [approve changes / request revision / approve merge / approve deploy / defer]
-- Merge approval: separate and not implied by this report.
+- User decision: [approve changes / request revision / approve release / approve deploy / defer]
+- Story PRs into `staging`: merged by the Builder after Reviewer approval and green CI; no owner sign-off.
+- Release approval (PR into `master`): separate and not implied by this report.
 - Deploy approval: separate and not implied by this report.
 
 ## Recommended next sprint

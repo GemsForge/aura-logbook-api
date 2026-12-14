@@ -1,6 +1,6 @@
 # Definition of Done and verification matrix
 
-This matrix supplements .github/ISSUE_WORKFLOW.md and the repository README. It does not replace local policy.
+This matrix supplements `docs/story-and-delivery-workflows.md` and the repository README. It does not replace local policy.
 
 ## Definition of Done
 
@@ -13,7 +13,7 @@ A story is done for review when:
 - Applicable automated checks pass.
 - A sprint delivery report records evidence, outstanding work, and the requested approval.
 
-Merge and deployment remain separate approvals.
+The Builder merges a Reviewer-approved story PR with green CI into `staging`; release PRs into `master` and deployment need the owner.
 
 ## Verification matrix
 

@@ -1,6 +1,6 @@
 # Aura Logbook issue and pull request workflow
 
-The working issue is the source of truth for scope, labels, milestone, assignee, and native issue relationships. The delivery path is issue branch → reviewed pull request → `staging` → promotion pull request → `master`.
+The working issue is the source of truth for scope, labels, milestone, assignee, and native issue relationships. The delivery path is issue branch → reviewed pull request → `staging` → release pull request → `master`.
 
 ## Story format
 
@@ -20,15 +20,15 @@ Branches include the issue number, for example `refactor/168-ui-lint-type-safety
 
 Pull requests from issue-numbered branches target `staging` and require review before merge. `staging` is the integration branch: UI checks, database validation, and deployment smoke script tests run on every push to it.
 
-Changes reach `master` (production) only through a promotion story. The shared branch policy accepts pull requests only from `<type>/<issue-number>-<short-description>` branches, so `staging` itself cannot be the head of a promotion pull request. To promote:
+Changes reach `master` (production) only through a release story (GemsForge/platform `standards/git-and-release.md`). The shared branch policy accepts pull requests only from `<type>/<issue-number>-<short-description>` branches, so `staging` itself cannot be the head of a release pull request. To release:
 
-1. Create a promotion story, for example `chore(release): promote staging to master`, that lists the issues being promoted.
-2. Cut `chore/<issue>-promote-staging` from the current `staging` tip and open a pull request into `master` that references that story.
-3. After the promotion merges, confirm `staging` and `master` point at equivalent trees.
+1. Create a release story, for example `chore(infrastructure): release staging to master`, that lists the issues being released.
+2. Cut `chore/<issue>-release-<date>` (the date as `YYYY-MM-DD`) from the current `staging` tip and open a pull request into `master` that references that story. The owner merges it.
+3. After the release merges, confirm `staging` and `master` point at equivalent trees.
 
-A hotfix merged directly into `master` must be merged back into `staging` so the two branches do not diverge.
+**No hotfixes straight into `master`** (owner decision, 12 Dec 2026, in the Professional Portfolio project chat: "no hot fixes, straight into master. That's not good practice."; recorded in #529 and GemsForge/platform `decisions/0005-no-hotfixes-into-master.md`). An urgent production fix is a `fix/<issue>-…` story: PR into `staging`, Reviewer verdict, Builder merge, then a release PR into `master` cut as soon as the fix lands. Nothing else merges into `master`.
 
-PR bodies should include `Closes #issue`. GitHub applies closing keywords only when a pull request merges into the repository's **default branch**. While `staging` is the default branch, an issue closes when its pull request merges into `staging`, which means integrated, not yet in production; the promotion story tracks production release. If the default branch is changed back to `master`, issues instead stay open until the promotion merges. PR creation and merging remain separate authorized steps.
+PR bodies should include `Closes #issue`. GitHub applies closing keywords only when a pull request merges into the repository's **default branch**. While `staging` is the default branch, an issue closes when its pull request merges into `staging`, which means integrated, not yet in production; the release story tracks production release. If the default branch is changed back to `master`, issues instead stay open until the release merges. The Builder opens the PR and, once the Reviewer approves and CI is green, merges it into `staging`; release PRs into `master` need the owner.
 
 ## Commit policy
 
@@ -52,8 +52,10 @@ After creation, verify the issue's milestone, labels, assignees, relationships,
 and Project membership. The Scrum Master may add story points, priority,
 iteration, and status afterward.
 
-QA may verify work and move Project status to `QA`, but QA must not close the
-working issue. Issue closure and release remain separate human-approved actions.
+The Reviewer (QA) verifies work and records the PR verdict, but never merges
+or closes the working issue. The Builder merges a Reviewer-approved story PR
+with green CI into `staging`, and its `Closes #<issue>` closes the story. Any
+other issue closure, and every release, needs the owner.
 
 Before opening a PR, run the repository's tests, build, lint, and the commit-policy checks. The issue remains the source of truth when automation and event arrival order disagree.
 undefined
