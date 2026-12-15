@@ -11,6 +11,7 @@ This index separates current project guidance from preserved historical material
 | API configuration, persistence, and routes | [API README](../AuraLogbook.Api/README.md) |
 | UI configuration and checks | [UI README](../aura-ui/README.md) |
 | Developer console toolbar and synthetic FIT sign-in | [Developer console guide](development-toolbar.md) |
+| Google sign-in prerequisite: current authentication, sessions, and rollout proposal | [Authentication and session audit (#471)](authentication-session-audit-471.md) |
 | Major libraries, tools, and external services | [Dependencies and tools](../DEPENDENCIES.md) |
 | Runtime aliases, configuration order, seeding, and migrations | [Runtime environments](runtime-environments.md) |
 | First no-cost hosting pilot, free-tier tradeoffs, and staging domains | [☁️ First hosting pilot](first-hosting-pilot.md) |
