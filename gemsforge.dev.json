@@ -1,0 +1,40 @@
+{
+  "$schema": "./node_modules/@gemsforge/dev-companion/schema.json",
+  "app": "Aura Logbook",
+  "environment": "DEV",
+  "controlPort": 58408,
+  "routePrefix": "/__aura_dev",
+  "services": [
+    {
+      "id": "api",
+      "label": "API",
+      "command": ["dotnet", "run", "--project", "AuraLogbook.Api.csproj", "--no-launch-profile", "--", "--urls", "http://localhost:5082"],
+      "cwd": "AuraLogbook.Api",
+      "port": 5082,
+      "health": "/health/database"
+    },
+    {
+      "id": "ui",
+      "label": "UI",
+      "command": ["npm", "run", "dev", "--", "--host", "127.0.0.1", "--port", "58407", "--strictPort"],
+      "cwd": "aura-ui",
+      "port": 58407,
+      "origin": true
+    }
+  ],
+  "git": { "remote": "origin", "compare": ["staging", "master"] },
+  "testClients": {
+    "service": "api",
+    "loginPath": "/api/Auth/login",
+    "tokenField": "token",
+    "localFile": "Scripts/dev-test-clients.local.json",
+    "hostedSecret": "AURA_DEV_TEST_CLIENTS_JSON",
+    "count": 2
+  },
+  "hosted": {
+    "envVar": "AURA_ENV",
+    "allow": ["FIT"],
+    "flagVar": "AURA_DEV_TOOLBAR_ENABLED",
+    "healthPath": "/health/database"
+  }
+}

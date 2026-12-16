@@ -1,4 +1,4 @@
-import { handleFitTestLogin } from "../_lib/devToolbar";
+import { handleFitTestLogin } from "../_lib/devConsole";
 
 /** Pages route: /__aura_dev/test-login. Credentials stay in encrypted FIT Function variables. */
 export const onRequestPost = handleFitTestLogin;

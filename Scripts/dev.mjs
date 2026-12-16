@@ -1,9 +1,21 @@
+// Aura's thin wrapper around the shared GemsForge dev console (`@gemsforge/dev-companion`, #521).
+// Aura-specific rules stay here: API/UI ports, the local API URL, DEV/FIT/PRO environments and which
+// variables each child may see. Process control, status, git drift and test sign-in come from the package.
 import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import net from "node:net";
-import { createDevControlServer, readDevTestClients } from "./dev-control.mjs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
+import {
+  CONFIG_FILE,
+  DevConfigError,
+  GitStatus,
+  ServiceManager,
+  createControlServer,
+  readLocalClients,
+  validateDevConfig,
+} from "@gemsforge/dev-companion";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -68,6 +80,13 @@ function apiPortConfiguration(root, env, defaultPort) {
   };
 }
 
+/** Companion port: AURA_DEV_CONTROL_PORT, else GF_DEV_CONTROL_PORT, else the port after the UI (58408 by default). */
+export function resolveControlPort(env, uiPort) {
+  const fallback = uiPort === 65535 ? 58408 : uiPort + 1;
+  if (env.AURA_DEV_CONTROL_PORT !== undefined && env.AURA_DEV_CONTROL_PORT !== "") return configuredPort(env.AURA_DEV_CONTROL_PORT, fallback, "AURA_DEV_CONTROL_PORT");
+  return configuredPort(env.GF_DEV_CONTROL_PORT, fallback, "GF_DEV_CONTROL_PORT");
+}
+
 export function resolveApiEnvironment(value = "DEV") {
   const aliases = {
     DEV: "Development",
@@ -87,6 +106,13 @@ export function createServicePlan({ root = repositoryRoot, platform = process.pl
   const uiEnv = { ...env };
   // The local key belongs only to the API child; never pass it to Vite's environment.
   const apiEnv = { ...env };
+  for (const key of Object.keys(env)) {
+    // The companion adds its own per-run GF_DEV_ values to each child; never forward a caller's copy.
+    if (key.startsWith("GF_DEV_")) {
+      delete uiEnv[key];
+      delete apiEnv[key];
+    }
+  }
   for (const key of ["AURA_DEV_TEST_CLIENTS", "AURA_DEV_TEST_CLIENTS_JSON", "AURA_DEV_CONTROL_TARGET"]) {
     delete uiEnv[key];
     delete apiEnv[key];
@@ -114,7 +140,7 @@ export function createServicePlan({ root = repositoryRoot, platform = process.pl
   const apiArgs = ["run", "--project", "AuraLogbook.Api.csproj", "--no-launch-profile"];
   apiArgs.push("--", "--urls", `http://localhost:${selectedApiPort}`);
 
-  const controlPort = configuredPort(env.AURA_DEV_CONTROL_PORT, uiPort === 65535 ? 58408 : uiPort + 1, "AURA_DEV_CONTROL_PORT");
+  const controlPort = resolveControlPort(env, uiPort);
   let localApi = true;
   if (apiConfiguration.configuredUiApiUrl) {
     try {
@@ -138,17 +164,17 @@ export function createServicePlan({ root = repositoryRoot, platform = process.pl
   }
   uiEnv.VITE_AURA_DEV_TOOLBAR = enableDeveloperToolbar ? "true" : "false";
   uiEnv.VITE_AURA_ENV = apiEnvironmentAlias === "FIT" ? "FIT" : apiEnvironmentAlias === "PRO" || apiEnvironment === "Production" ? "PRO" : "DEV";
-  if (enableDeveloperToolbar) {
-    uiEnv.AURA_DEV_CONTROL_TARGET = `http://127.0.0.1:${controlPort}`;
-    if (uiEnv.VITE_API_BASE_URL.startsWith("/")) {
-      uiEnv.AURA_API_PROXY_TARGET = env.AURA_API_PROXY_TARGET || `http://127.0.0.1:${selectedApiPort}`;
-    }
+  if (enableDeveloperToolbar && uiEnv.VITE_API_BASE_URL.startsWith("/")) {
+    uiEnv.AURA_API_PROXY_TARGET = env.AURA_API_PROXY_TARGET || `http://127.0.0.1:${selectedApiPort}`;
   }
-  else delete uiEnv.AURA_DEV_CONTROL_TARGET;
 
   return [
     {
+      id: "api",
       name: "API",
+      port: selectedApiPort,
+      controlPort,
+      developerConsole: enableDeveloperToolbar,
       command: "dotnet",
       args: apiArgs,
       cwd: apiRoot,
@@ -158,7 +184,9 @@ export function createServicePlan({ root = repositoryRoot, platform = process.pl
         : {}),
     },
     {
+      id: "ui",
       name: "UI",
+      port: uiPort,
       command: platform === "win32" ? "npm.cmd" : "npm",
       args: ["run", "dev", "--", "--host", "127.0.0.1", "--port", String(uiPort), "--strictPort"],
       cwd: uiRoot,
@@ -198,338 +226,130 @@ export async function createDevelopmentPlan({ root = repositoryRoot, platform = 
   return createServicePlan({ root, platform, env, apiPort: selectedPort });
 }
 
-function writePrefixed(prefix, stream, chunk, pending) {
-  const lines = (pending.value + chunk.toString()).split("\n");
-  pending.value = lines.pop() ?? "";
-  for (const line of lines) stream.write(`[${prefix}] ${line.replace(/\r$/, "")}\n`);
-}
-
-function finishPrefixed(prefix, stream, pending) {
-  if (pending.value) stream.write(`[${prefix}] ${pending.value.replace(/\r$/, "")}\n`);
-}
-
-export function terminateProcessTree(child, platform, spawnProcess, killProcess = process.kill) {
-  if (child.pid === undefined || child.pid === null) return;
-
-  if (platform === "win32") {
-    const killer = spawnProcess("taskkill", ["/pid", String(child.pid), "/T", "/F"], {
-      stdio: "ignore",
-      windowsHide: true,
-    });
-    killer.on("error", () => {});
-    return;
-  }
-
-  try {
-    killProcess(-child.pid, "SIGTERM");
-  } catch (error) {
-    if (error?.code !== "ESRCH") child.kill("SIGTERM");
-  }
-}
-
-function processGroupExists(pid, killProcess = process.kill) {
-  try {
-    killProcess(-pid, 0);
-    return true;
-  } catch (error) {
-    if (error?.code === "ESRCH") return false;
-    return true;
-  }
-}
-
-export function stopChild(child, platform, spawnProcess, killProcess = process.kill, {
-  gracePeriodMs = 5000,
-  pollIntervalMs = 50,
-  groupExists = processGroupExists,
-} = {}) {
-  if (child.pid === undefined || child.pid === null) return Promise.resolve();
-
-  if (platform === "win32") {
-    const terminate = () => {
-      const killer = spawnProcess("taskkill", ["/pid", String(child.pid), "/T", "/F"], {
-        stdio: "ignore",
-        windowsHide: true,
-      });
-      killer.on("error", () => {});
-    };
-    const alreadyExited = child.exitCode !== null || child.signalCode !== null;
-    if (alreadyExited) {
-      terminate();
-      return Promise.resolve();
-    }
-
-    return new Promise(resolveStop => {
-      let forceTimer;
-      const finish = () => {
-        clearTimeout(forceTimer);
-        resolveStop();
-      };
-      child.once("close", finish);
-      terminate();
-      forceTimer = setTimeout(terminate, gracePeriodMs);
-      forceTimer.unref();
-    });
-  }
-
-  try {
-    killProcess(-child.pid, "SIGTERM");
-  } catch (error) {
-    if (error?.code !== "ESRCH") child.kill("SIGTERM");
-  }
-
-  return new Promise(resolveStop => {
-    let finished = false;
-    let forceTimer;
-    let pollTimer;
-    const finish = () => {
-      if (finished) return;
-      finished = true;
-      clearTimeout(forceTimer);
-      clearTimeout(pollTimer);
-      resolveStop();
-    };
-    const checkGroup = () => {
-      if (!groupExists(child.pid, killProcess)) {
-        finish();
-        return;
-      }
-      pollTimer = setTimeout(checkGroup, pollIntervalMs);
-    };
-
-    forceTimer = setTimeout(() => {
-      try {
-        killProcess(-child.pid, "SIGKILL");
-      } catch (error) {
-        if (error?.code !== "ESRCH") child.kill("SIGKILL");
-      }
-      checkGroup();
-    }, gracePeriodMs);
-    checkGroup();
+/**
+ * Builds the shared console config for this run: `gemsforge.dev.json` with each service's command and
+ * port taken from the Aura plan, so the console shows the ports actually used. Validated by the package.
+ * @param {object} rawConfig Parsed `gemsforge.dev.json`.
+ * @param {ReturnType<typeof createServicePlan>} plan
+ * @param {number} controlPort
+ */
+export function createConsoleConfig(rawConfig, plan, controlPort) {
+  const byId = new Map(plan.map(service => [service.id, service]));
+  const services = rawConfig.services.map(service => {
+    const planned = byId.get(service.id);
+    if (!planned) throw new DevConfigError(`${CONFIG_FILE} service "${service.id}" has no Aura launcher entry.`);
+    return { ...service, command: [planned.command, ...planned.args], port: planned.port };
   });
+  return validateDevConfig({ ...rawConfig, controlPort, services });
 }
 
-export function runDevelopment({
+/**
+ * Wraps `spawn` so each child gets the environment from the Aura plan (secrets for the API only, never
+ * for Vite), and only the UI child gets the companion's per-run GF_DEV_ values. The package alone would give every child
+ * the launcher's whole environment.
+ */
+export function createPlanSpawn(plan, root, spawnProcess = spawn) {
+  const byCwd = new Map(plan.map(service => [resolve(service.cwd), service]));
+  return (program, args, options) => {
+    const planned = byCwd.get(resolve(root, options.cwd));
+    if (!planned) throw new Error(`No Aura launcher entry for ${options.cwd}.`);
+    // Only Vite proxies the console, so only the UI child needs the per-run token.
+    const companionEnv = planned.id === "ui"
+      ? Object.fromEntries(Object.entries(options.env ?? {}).filter(([key]) => key.startsWith("GF_DEV_")))
+      : {};
+    return spawnProcess(program, args, { ...options, env: { ...planned.env, ...companionEnv } });
+  };
+}
+
+/**
+ * Runs Aura's services with the shared dev console companion. The companion listens on loopback only and
+ * only when the plan enables the developer console (local, non-production API). A UI (page origin) exit
+ * stops everything, because the console that could restart it lives on that page; an API exit leaves the
+ * UI up so the console can restart the API.
+ * @returns {Promise<number>} The launcher exit code.
+ */
+export async function runDevelopment({
+  root = repositoryRoot,
+  plan,
+  rawConfig = JSON.parse(readFileSync(resolve(root, CONFIG_FILE), "utf8")),
   spawnProcess = spawn,
-  platform = process.platform,
   signalSource = process,
   log = message => console.log(message),
-  plan = createServicePlan({ platform }),
-  stop = stopChild,
-  control = null,
-} = {}) {
-  const children = new Map();
-  let stopping = false;
-  let resolveRun;
-  let exitCode = 0;
-  let stopPromise;
-  let apiState = "stopped";
-  let apiFailure = false;
-  let controlServer;
-  let apiActionQueue = Promise.resolve();
+  createServices = options => new ServiceManager(options),
+  listen = (server, port) => new Promise((done, fail) => {
+    server.once("error", error => fail(error.code === "EADDRINUSE"
+      ? new DevConfigError(`Developer console port ${port} is in use. Set AURA_DEV_CONTROL_PORT to a free port.`)
+      : error));
+    server.listen(port, "127.0.0.1", done);
+  }),
+}) {
+  const [apiService] = plan;
+  const controlPort = apiService.controlPort;
+  const config = createConsoleConfig(rawConfig, plan, controlPort);
+  const consoleEnabled = apiService.developerConsole;
+  const token = randomBytes(32).toString("hex");
+  const width = Math.max(...config.services.map(service => service.label.length));
+  const labels = new Map(config.services.map(service => [service.id, service.label]));
+  let finish;
+  const finished = new Promise(done => { finish = done; });
+  let stopping = null;
 
-  const apiService = plan.find(service => service.name === "API");
-  const otherServices = plan.filter(service => service.name !== "API");
-
-  const serializeApiAction = action => {
-    apiActionQueue = apiActionQueue.then(action, action);
-    return apiActionQueue;
-  };
-
-  const startApi = () => serializeApiAction(async () => {
-    if (stopping) return;
-    if (!apiService) throw new Error("The local API launcher is not configured.");
-    if (children.has("API")) return;
-    apiState = "starting";
-    apiFailure = false;
-    const child = spawnService(apiService, true);
-    if (!child) {
-      apiState = "failed";
-      apiFailure = true;
-      return;
-    }
-    children.set("API", child);
-    apiState = "running";
+  const services = createServices({
+    services: config.services,
+    root,
+    env: consoleEnabled ? { GF_DEV_CONTROL_PORT: String(controlPort), GF_DEV_CONTROL_TOKEN: token, GF_DEV_PREFIX: config.routePrefix } : {},
+    spawn: createPlanSpawn(plan, root, spawnProcess),
+    onOutput: (id, line) => log(`[${labels.get(id).padEnd(width)}] ${line}`),
+    onEvent: (id, event) => {
+      log(`[DEV] ${labels.get(id)} ${event}`);
+      if (id === "api" && event.startsWith("exited unexpectedly") && consoleEnabled) log("[DEV] Use the developer console to restart the API.");
+      if (id === "ui" && (event.startsWith("exited unexpectedly") || event.startsWith("could not start"))) void stopAll(1);
+      if (id === "api" && event.startsWith("could not start") && !consoleEnabled) void stopAll(1);
+    },
   });
+  let server = null;
 
-  const stopApi = () => serializeApiAction(async () => {
-    const child = children.get("API");
-    if (!child) {
-      apiState = "stopped";
-      apiFailure = false;
-      return;
-    }
-    apiState = "stopping";
-    children.delete("API");
-    await stop(child, platform, spawnProcess);
-    apiState = "stopped";
-    apiFailure = false;
-  });
-
-  const restartApi = () => serializeApiAction(async () => {
-    if (stopping) return;
-    if (!apiService) throw new Error("The local API launcher is not configured.");
-    const child = children.get("API");
-    if (child) {
-      apiState = "stopping";
-      children.delete("API");
-      await stop(child, platform, spawnProcess);
-    }
-    apiState = "starting";
-    apiFailure = false;
-    const next = spawnService(apiService, true);
-    if (!next) {
-      apiState = "failed";
-      apiFailure = true;
-      return;
-    }
-    children.set("API", next);
-    apiState = "running";
-  });
-
-  const result = new Promise(resolveResult => {
-    resolveRun = resolveResult;
-  });
-
-  const stopAll = code => {
-    if (stopPromise) return stopPromise;
-    stopping = true;
-    exitCode = code;
-    removeSignals();
-    if (controlServer?.listening) controlServer.close();
-    stopPromise = Promise.all([...children.values()].map(child => stop(child, platform, spawnProcess)))
-      .then(() => resolveRun(exitCode));
-    return stopPromise;
-  };
-
-  const onInterrupt = () => {
-    log("Stopping API and UI...");
-    void stopAll(130);
-  };
-  const onTerminate = () => {
-    log("Stopping API and UI...");
-    void stopAll(143);
-  };
-  const removeSignals = () => {
+  const onInterrupt = () => { log("Stopping API and UI..."); void stopAll(130); };
+  const onTerminate = () => { log("Stopping API and UI..."); void stopAll(143); };
+  function stopAll(code) {
+    if (stopping) return stopping;
     signalSource.removeListener("SIGINT", onInterrupt);
     signalSource.removeListener("SIGTERM", onTerminate);
-  };
-
+    stopping = (async () => {
+      await services.stopAll();
+      if (server?.listening) await new Promise(done => server.close(() => done()));
+      finish(code);
+    })();
+    return stopping;
+  }
   signalSource.on("SIGINT", onInterrupt);
   signalSource.on("SIGTERM", onTerminate);
 
-  function spawnService(service, managedApi = false) {
-      if (service.notice) log(`[${service.name}] ${service.notice}`);
-      let child;
-      try {
-        child = spawnProcess(service.command, service.args, {
-        cwd: service.cwd,
-        env: service.env,
-        stdio: ["inherit", "pipe", "pipe"],
-        detached: platform !== "win32",
-        shell: platform === "win32",
-        windowsHide: true,
-      });
-      } catch (error) {
-        log(`[${service.name}] Could not start: ${error.message}`);
-        if (managedApi) {
-          apiState = "failed";
-          apiFailure = true;
-          return null;
-        }
-        throw error;
-      }
-      const stdoutPending = { value: "" };
-      const stderrPending = { value: "" };
-      child.stdout?.on("data", chunk => writePrefixed(service.name, process.stdout, chunk, stdoutPending));
-      child.stderr?.on("data", chunk => writePrefixed(service.name, process.stderr, chunk, stderrPending));
-      child.once("close", () => {
-        finishPrefixed(service.name, process.stdout, stdoutPending);
-        finishPrefixed(service.name, process.stderr, stderrPending);
-      });
-      child.once("error", error => {
-        log(`[${service.name}] Could not start: ${error.message}`);
-        if (managedApi && !stopping) {
-          child.__startError = true;
-          apiState = "failed";
-          apiFailure = true;
-          children.delete("API");
-        } else {
-          void stopAll(1);
-        }
-      });
-      child.once("exit", (code, signal) => {
-        if (stopping) return;
-        if (managedApi) {
-          if (!["stopping", "stopped"].includes(apiState)) {
-            children.delete("API");
-            apiState = "failed";
-            apiFailure = true;
-            log(`[${service.name}] exited unexpectedly (${signal ?? `code ${code}`}); use the developer toolbar to restart it.`);
-          }
-          return;
-        }
-        log(`[${service.name}] exited unexpectedly (${signal ?? `code ${code}`}); stopping both services.`);
-        void stopAll(code && code > 0 ? code : 1);
-      });
-      return child;
-  }
-
   try {
-    if (control) {
-      controlServer = createDevControlServer({
-        lifecycle: {
-          start: startApi,
-          stop: stopApi,
-          restart: restartApi,
-          status: () => ({ state: apiState, failed: apiFailure }),
-        },
-        ...control,
-      });
-      controlServer.listen(control.controlPort, "127.0.0.1", () => {
-        log(`[DEV] Toolbar companion listening on http://127.0.0.1:${control.controlPort}`);
-      });
-      controlServer.on("error", error => log(`[DEV] Toolbar companion unavailable: ${error.message}`));
-      void startApi();
-      for (const service of otherServices) {
-        const child = spawnService(service);
-        children.set(service.name, child);
-      }
-    } else {
-      for (const service of plan) {
-        const child = spawnService(service);
-        children.set(service.name, child);
-      }
+    if (consoleEnabled) {
+      const { clients, error: clientsError } = readLocalClients(root, config.testClients);
+      const git = config.git ? new GitStatus({ root, config: config.git }) : null;
+      server = createControlServer({ config, token, services, git, clients, clientsError });
+      await listen(server, controlPort);
+      log(`[DEV] Developer console companion on http://127.0.0.1:${controlPort} (loopback only)`);
+      if (clientsError) log(`[DEV] ${clientsError}`);
     }
+    await services.startAll();
   } catch (error) {
     log(`Could not start development services: ${error.message}`);
     void stopAll(1);
   }
-
-  return result;
+  return finished;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   let exitCode;
   try {
     const plan = await createDevelopmentPlan();
-    const [apiService, uiService] = plan;
-    const controlEnabled = uiService.env.VITE_AURA_DEV_TOOLBAR === "true";
-    const uiPort = configuredPort(process.env.AURA_UI_PORT, 58407, "AURA_UI_PORT");
-    const controlPort = configuredPort(process.env.AURA_DEV_CONTROL_PORT, uiPort === 65535 ? 58408 : uiPort + 1, "AURA_DEV_CONTROL_PORT");
-    const testClients = readDevTestClients(repositoryRoot);
-    const apiOrigin = new URL(apiService.args.at(-1)).origin;
-    exitCode = await runDevelopment({
-      plan,
-      control: controlEnabled ? {
-        apiBaseUrl: `${apiOrigin}/api`,
-        uiPort,
-        controlPort,
-        clients: testClients.clients,
-        configurationError: testClients.error,
-      } : null,
-    });
+    for (const service of plan) if (service.notice) console.log(`[${service.name}] ${service.notice}`);
+    exitCode = await runDevelopment({ plan });
   } catch (error) {
-    console.error(`[API] ${error.message}`);
+    console.error(`[DEV] ${error.message}`);
     exitCode = 1;
   }
   process.exitCode = exitCode;

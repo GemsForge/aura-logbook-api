@@ -32,8 +32,9 @@ import SpotifyOAuthReturnPage from "./features/spotify/SpotifyOAuthReturnPage";
 import { notifySpotifyOAuthOpener, readSpotifyOAuthResult } from "./features/spotify/spotifyOAuthCallback";
 import { developerToolbarEnabled } from "./components/dev/developerToolbarConfig";
 
-const DeveloperToolbar = developerToolbarEnabled
-  ? lazy(() => import("./components/dev/DeveloperToolbar").then(module => ({ default: module.DeveloperToolbar })))
+// The shared dev console is a lazy chunk behind a build-time flag, so production bundles never contain it.
+const AuraDevConsole = developerToolbarEnabled
+  ? lazy(() => import("./components/dev/AuraDevConsole").then(module => ({ default: module.AuraDevConsole })))
   : null;
 
 /** Redux keeps both UI libraries aligned; Joy’s render cache never overrides the account preference. */
@@ -124,7 +125,7 @@ createRoot(rootElement).render(
     : <StrictMode>
         <Provider store={store}>
           <ToastProvider>
-            {DeveloperToolbar && <JoyCssVarsProvider><Suspense fallback={null}><DeveloperToolbar /></Suspense></JoyCssVarsProvider>}
+            {AuraDevConsole && <Suspense fallback={null}><AuraDevConsole /></Suspense>}
             <ThemedApp />
           </ToastProvider>
         </Provider>
