@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
-import { createDevelopmentPlan, createServicePlan, findAvailablePort, resolveApiEnvironment, runDevelopment, stopChild, terminateProcessTree } from "./dev.mjs";
+import { createConsoleConfig, createDevelopmentPlan, createPlanSpawn, createServicePlan, findAvailablePort, resolveApiEnvironment, resolveControlPort, runDevelopment } from "./dev.mjs";
 
 test("root npm dev alias runs the combined development launcher", () => {
   const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
@@ -219,114 +219,135 @@ test("exported API URL explicitly overrides the combined launch default and loca
   }
 });
 
-test("a child startup failure stops both services and returns failure", async () => {
-  const children = [new FakeChild(1), new FakeChild(2)];
-  let nextChild = 0;
-  const stopped = [];
-  const signalSource = new EventEmitter();
-  const run = runDevelopment({
-    plan: [{ name: "API" }, { name: "UI" }],
-    spawnProcess: () => children[nextChild++],
-    signalSource,
-    log: () => {},
-    stop: async child => {
-      stopped.push(child.pid);
-      child.exitCode = 1;
-    },
-  });
+const committedConfig = JSON.parse(readFileSync(new URL("../gemsforge.dev.json", import.meta.url), "utf8"));
 
-  children[0].emit("error", new Error("dotnet is missing"));
-
-  assert.equal(await run, 1);
-  assert.deepEqual(stopped, [1, 2]);
-  assert.equal(signalSource.listenerCount("SIGINT"), 0);
+test("the developer console is enabled only for an explicitly local non-production launcher", () => {
+  const dev = createServicePlan({ root: "/repo", env: {} });
+  const fit = createServicePlan({ root: "/repo", env: { AURA_ENV: "FIT" } });
+  const production = createServicePlan({ root: "/repo", env: { AURA_ENV: "PRO" } });
+  const remote = createServicePlan({ root: "/repo", env: { VITE_API_BASE_URL: "https://fit.example.test/api" } });
+  assert.equal(dev[1].env.VITE_AURA_DEV_TOOLBAR, "true");
+  assert.equal(dev[0].developerConsole, true);
+  assert.equal(fit[1].env.VITE_AURA_DEV_TOOLBAR, "true");
+  assert.equal(production[1].env.VITE_AURA_DEV_TOOLBAR, "false");
+  assert.equal(production[0].developerConsole, false);
+  assert.equal(remote[1].env.VITE_AURA_DEV_TOOLBAR, "false");
+  assert.equal(remote[0].developerConsole, false);
 });
 
-test("an unexpected child exit stops its sibling and returns failure", async () => {
-  const children = [new FakeChild(1), new FakeChild(2)];
-  let nextChild = 0;
-  const stopped = [];
-  const run = runDevelopment({
-    plan: [{ name: "API" }, { name: "UI" }],
-    spawnProcess: () => children[nextChild++],
-    signalSource: new EventEmitter(),
-    log: () => {},
-    stop: async child => {
-      stopped.push(child.pid);
-      child.exitCode = 0;
-    },
-  });
-
-  children[0].emit("exit", 0, null);
-
-  assert.equal(await run, 1);
-  assert.deepEqual(stopped, [1, 2]);
+test("companion port follows AURA_DEV_CONTROL_PORT, then GF_DEV_CONTROL_PORT, then the port after the UI", () => {
+  assert.equal(resolveControlPort({}, 58407), 58408);
+  assert.equal(resolveControlPort({ GF_DEV_CONTROL_PORT: "58500" }, 58407), 58500);
+  assert.equal(resolveControlPort({ AURA_DEV_CONTROL_PORT: "58600", GF_DEV_CONTROL_PORT: "58500" }, 58407), 58600);
+  assert.throws(() => resolveControlPort({ AURA_DEV_CONTROL_PORT: "0" }, 58407), /AURA_DEV_CONTROL_PORT must be a port number/);
 });
 
-test("Ctrl+C coordinates shutdown and returns the conventional interrupt code", async () => {
-  const children = [new FakeChild(1), new FakeChild(2)];
-  let nextChild = 0;
-  const stopped = [];
-  const signalSource = new EventEmitter();
-  const run = runDevelopment({
-    plan: [{ name: "API" }, { name: "UI" }],
-    spawnProcess: () => children[nextChild++],
-    signalSource,
-    log: () => {},
-    stop: async child => {
-      stopped.push(child.pid);
-      child.exitCode = 0;
-    },
-  });
+test("a caller's GF_DEV_ values never reach either child from the plan", () => {
+  const [api, ui] = createServicePlan({ root: "/repo", platform: "linux", env: { GF_DEV_CONTROL_TOKEN: "fake-stale-token", GF_DEV_PREFIX: "/__other" } });
+  for (const env of [api.env, ui.env]) {
+    assert.equal(env.GF_DEV_CONTROL_TOKEN, undefined);
+    assert.equal(env.GF_DEV_PREFIX, undefined);
+  }
+});
 
+test("the committed console config keeps Aura's route, port and FIT secret names", () => {
+  const plan = createServicePlan({ root: "/repo", platform: "linux", env: {} });
+  const config = createConsoleConfig(committedConfig, plan, 58408);
+  assert.equal(config.routePrefix, "/__aura_dev");
+  assert.equal(config.controlPort, 58408);
+  assert.equal(config.testClients.localFile, "Scripts/dev-test-clients.local.json");
+  assert.equal(config.testClients.hostedSecret, "AURA_DEV_TEST_CLIENTS_JSON");
+  assert.equal(config.testClients.loginPath, "/api/Auth/login");
+  assert.equal(config.testClients.count, 2);
+  assert.deepEqual(config.hosted, { envVar: "AURA_ENV", allow: ["FIT"], flagVar: "AURA_DEV_TOOLBAR_ENABLED", healthPath: "/health/database" });
+  assert.deepEqual(config.services.map(service => [service.id, service.port, service.origin]), [["api", 5082, false], ["ui", 58407, true]]);
+});
+
+test("console services use the ports and commands the Aura plan chose", () => {
+  const plan = createServicePlan({ root: "/repo", platform: "linux", env: { AURA_API_PORT: "5124", AURA_UI_PORT: "58500" } });
+  const config = createConsoleConfig(committedConfig, plan, 58501);
+  assert.deepEqual(config.services[0].command, ["dotnet", ...plan[0].args]);
+  assert.equal(config.services[0].port, 5124);
+  assert.deepEqual(config.services[1].command, ["npm", ...plan[1].args]);
+  assert.equal(config.services[1].port, 58500);
+});
+
+test("each child gets its own plan environment, and only the UI gets the companion's GF_DEV_ values", () => {
+  const plan = createServicePlan({ root: "/repo", platform: "linux", env: { Jwt__Key: "fake-jwt-signing-key", PATH: "/usr/bin" } });
+  const calls = [];
+  const spawnWithPlan = createPlanSpawn(plan, "/repo", (program, args, options) => { calls.push(options.env); return new FakeChild(1); });
+  const launcherEnv = { Jwt__Key: "fake-jwt-signing-key", OTHER_SECRET: "fake-other", GF_DEV_CONTROL_TOKEN: "fake-run-token", GF_DEV_PREFIX: "/__aura_dev" };
+  spawnWithPlan("dotnet", [], { cwd: "/repo/AuraLogbook.Api", env: launcherEnv });
+  spawnWithPlan("npm", [], { cwd: "/repo/aura-ui", env: launcherEnv });
+  const [apiEnv, uiEnv] = calls;
+  assert.equal(apiEnv.Jwt__Key, "fake-jwt-signing-key");
+  assert.equal(apiEnv.ASPNETCORE_ENVIRONMENT, "Development");
+  assert.equal(apiEnv.GF_DEV_CONTROL_TOKEN, undefined, "the API never needs the console token");
+  assert.equal(uiEnv.Jwt__Key, undefined, "API secrets must not reach Vite");
+  assert.equal(uiEnv.OTHER_SECRET, undefined, "only the plan decides what a child sees");
+  assert.equal(uiEnv.GF_DEV_CONTROL_TOKEN, "fake-run-token");
+  assert.equal(uiEnv.VITE_AURA_DEV_TOOLBAR, "true");
+  assert.throws(() => spawnWithPlan("sh", [], { cwd: "/repo/elsewhere", env: {} }), /No Aura launcher entry/);
+});
+
+/** A ServiceManager stand-in that records calls and lets a test emit lifecycle events. */
+function fakeServices() {
+  const calls = [];
+  let options;
+  return {
+    calls,
+    emit: (id, event) => options.onEvent(id, event),
+    create(received) {
+      options = received;
+      return {
+        startAll: async () => { calls.push("startAll"); },
+        stopAll: async () => { calls.push("stopAll"); },
+      };
+    },
+    get options() { return options; },
+  };
+}
+
+test("a UI exit stops every service and returns failure", async () => {
+  const services = fakeServices();
+  const plan = createServicePlan({ root: "/repo", platform: "linux", env: { AURA_ENV: "PRO" } });
+  const run = runDevelopment({ root: "/repo", plan, rawConfig: committedConfig, signalSource: new EventEmitter(), log: () => {}, createServices: services.create });
+  await new Promise(resolve => setImmediate(resolve));
+  services.emit("ui", "exited unexpectedly (code 1)");
+  assert.equal(await run, 1);
+  assert.deepEqual(services.calls, ["startAll", "stopAll"]);
+});
+
+test("an API exit leaves the UI running so the console can restart it", async () => {
+  const services = fakeServices();
+  const signalSource = new EventEmitter();
+  const logs = [];
+  const plan = createServicePlan({ root: "/repo", platform: "linux", env: {} });
+  const run = runDevelopment({
+    root: "/repo", plan, rawConfig: committedConfig, signalSource, log: line => logs.push(line), createServices: services.create,
+    listen: async () => {},
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  services.emit("api", "exited unexpectedly (code 3)");
+  assert.deepEqual(services.calls, ["startAll"]);
+  assert.ok(logs.some(line => line.includes("restart the API")));
+  assert.equal(services.options.env.GF_DEV_PREFIX, "/__aura_dev");
+  assert.equal(services.options.env.GF_DEV_CONTROL_TOKEN.length, 64);
   signalSource.emit("SIGINT");
-
   assert.equal(await run, 130);
-  assert.deepEqual(stopped, [1, 2]);
   assert.equal(signalSource.listenerCount("SIGTERM"), 0);
 });
 
-test("POSIX shutdown signals the detached service process group", () => {
-  const signals = [];
-
-  terminateProcessTree(new FakeChild(42), "darwin", () => assert.fail("unexpected helper process"), (pid, signal) => {
-    signals.push([pid, signal]);
+test("without a local console the companion gets no GF_DEV_ values and never listens", async () => {
+  const services = fakeServices();
+  const signalSource = new EventEmitter();
+  const plan = createServicePlan({ root: "/repo", platform: "linux", env: { AURA_ENV: "PRO" } });
+  const run = runDevelopment({
+    root: "/repo", plan, rawConfig: committedConfig, signalSource, log: () => {}, createServices: services.create,
+    listen: async () => assert.fail("the companion must not listen when the console is off"),
   });
-
-  assert.deepEqual(signals, [[-42, "SIGTERM"]]);
-});
-
-test("POSIX shutdown waits for descendants and force-stops a process group after its parent exits", async () => {
-  const child = new FakeChild(42);
-  child.exitCode = 0;
-  let groupAlive = true;
-  const signals = [];
-  let finished = false;
-  const stopping = stopChild(child, "darwin", () => assert.fail("unexpected helper process"), (pid, signal) => {
-    signals.push([pid, signal]);
-    if (signal === "SIGKILL") groupAlive = false;
-  }, {
-    gracePeriodMs: 10,
-    pollIntervalMs: 1,
-    groupExists: () => groupAlive,
-  }).then(() => { finished = true; });
-
-  await new Promise(resolve => setTimeout(resolve, 0));
-  assert.equal(finished, false, "do not resolve while a descendant still owns the process group");
-  await stopping;
-  assert.equal(finished, true);
-  assert.deepEqual(signals, [[-42, "SIGTERM"], [-42, "SIGKILL"]]);
-});
-
-test("Windows shutdown uses taskkill recursively for the child process tree", () => {
-  const killer = new FakeChild(99);
-  const invocations = [];
-
-  terminateProcessTree(new FakeChild(42), "win32", (command, args, options) => {
-    invocations.push([command, args, options]);
-    return killer;
-  });
-
-  assert.equal(invocations[0][0], "taskkill");
-  assert.deepEqual(invocations[0][1], ["/pid", "42", "/T", "/F"]);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(services.options.env, {});
+  signalSource.emit("SIGTERM");
+  assert.equal(await run, 143);
 });

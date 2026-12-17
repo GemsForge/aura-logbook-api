@@ -45,6 +45,7 @@ Keep the repository root as the Pages project root so the root-level
 | Build command | `npm ci --prefix aura-ui && npm run build --prefix aura-ui` |
 | Build output directory | `aura-ui/dist` |
 | Build variable `VITE_API_BASE_URL` | `/api` |
+| Build secret `NODE_AUTH_TOKEN` | Classic GitHub token, `read:packages` only, for `@gemsforge/*` (#521; set 16 Dec 2026) |
 
 Configure the same-origin proxy's runtime bindings in the Cloudflare Pages
 project. Set `API_TUNNEL_URL` to the verified HTTPS API origin as a non-secret
@@ -111,8 +112,9 @@ FIT/Staging already has a separate local database (`Data/auralogbook-fit.db`)
 and startup user seeding disabled. Hosted FIT must override the local path with
 durable storage. Use only the synthetic FIT identities and records tracked in
 [issue #475](https://github.com/GemsForge/aura-logbook-api/issues/475); never
-use real client details or Production records. The developer toolbar is a
-separate development-only helper in issues #479, #484, and #485. It must not
+use real client details or Production records. The developer console (the
+shared GemsForge dev console since #521) is a separate development-only helper
+from issues #479, #484, and #485. It must not
 be bundled as a Production control surface.
 
 ## Verification and rollback

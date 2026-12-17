@@ -31,8 +31,11 @@ From the repository root:
 
 ```bash
 dotnet restore AuraLogbook.sln
-npm ci --prefix aura-ui
+npm ci                  # needs NODE_AUTH_TOKEN with read:packages (shared dev console)
+npm ci --prefix aura-ui # same token
 ```
+
+Both installs read `@gemsforge/*` packages from GitHub Packages, so export a GitHub token with only `read:packages` as `NODE_AUTH_TOKEN` first. See [Developer console](docs/development-toolbar.md#2-run-it-locally).
 
 The API project has a .NET user-secrets ID (`AuraLogbook.Api`). Configure a private JWT signing key for local development before registering/logging in:
 
@@ -50,7 +53,7 @@ From the repository root:
 npm run dev
 ```
 
-This starts the API and UI together, prefixes their output with `[API]` and `[UI]`, and provides a top-of-app toolbar for local API lifecycle controls. If the API fails or exits, Vite stays available so you can inspect the error and restart the API from the toolbar. If the UI exits, the launcher stops the API. Press **Ctrl+C** once to stop all services.
+This starts the API and UI together through the shared GemsForge dev companion (`gf-dev`), prefixes their output with `[API]` and `[UI]`, and shows the shared dev console at the top of the app: health, each service's PID, port and uptime with Start/Stop/Restart, git drift against `staging` and `master`, and synthetic test clients. If the API fails or exits, Vite stays available so you can inspect the error and restart the API from the console. If the UI exits, the launcher stops the API. Press **Ctrl+C** once to stop all services.
 
 | Service | Local URL |
 | --- | --- |
@@ -64,11 +67,11 @@ For local horoscope and moon data, the launcher loads `FREE_ASTRO_API_KEY` from
 the Git-ignored `AuraLogbook.Api/.env.local` into the API environment only.
 See [configuration and secrets](docs/configuration-and-secrets.md#astrology-providers).
 
-When using the combined local launcher, the development console toolbar appears
-above Aura with API lifecycle controls and an optional selector for two
+When using the combined local launcher, the shared dev console appears above
+Aura with service controls, git status and an optional selector for two
 synthetic test accounts. Credentials belong only in the ignored local config;
-see [Developer console toolbar](docs/development-toolbar.md) for local and FIT
-setup. Production builds omit the toolbar.
+see [Developer console](docs/development-toolbar.md) for local and FIT setup.
+Production builds omit the console.
 
 ### Preview the web UI on a phone
 
@@ -185,7 +188,6 @@ The combined launcher orchestration tests run from the repository root:
 
 ```bash
 node --test Scripts/dev.test.mjs
-node --test Scripts/dev-control.test.mjs
 ```
 
 ## Troubleshooting

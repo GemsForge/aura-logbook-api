@@ -1,4 +1,4 @@
-import { handleFitStatus } from "../_lib/devToolbar";
+import { handleFitStatus } from "../_lib/devConsole";
 
-/** Pages route: /__aura_dev/status. The companion returns only a safe FIT readiness state. */
+/** Pages route: /__aura_dev/status. Shared hosted dev console: safe FIT readiness only. */
 export const onRequestGet = handleFitStatus;

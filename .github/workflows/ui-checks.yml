@@ -4,6 +4,13 @@ on:
   pull_request:
     paths:
       - "aura-ui/**"
+      - "functions/**"
+      - "Scripts/dev.mjs"
+      - "Scripts/dev.test.mjs"
+      - "gemsforge.dev.json"
+      - "package.json"
+      - "package-lock.json"
+      - ".npmrc"
       - ".github/workflows/ui-checks.yml"
   # staging is the integration branch; master is production (see docs/story-and-delivery-workflows.md).
   # dev stays covered until it is retired (BRANCH_CLEANUP.md still treats it as long-lived).
@@ -11,10 +18,20 @@ on:
     branches: [dev, staging, master]
     paths:
       - "aura-ui/**"
+      - "functions/**"
+      - "Scripts/dev.mjs"
+      - "Scripts/dev.test.mjs"
+      - "gemsforge.dev.json"
+      - "package.json"
+      - "package-lock.json"
+      - ".npmrc"
       - ".github/workflows/ui-checks.yml"
 
 permissions:
   contents: read
+  # Installs @gemsforge/dev-console and @gemsforge/dev-companion from GitHub Packages (#521). Each package
+  # must grant this repository Read under Package settings > Manage Actions access.
+  packages: read
 
 defaults:
   run:
@@ -38,8 +55,20 @@ jobs:
           cache: npm
           cache-dependency-path: aura-ui/package-lock.json
 
-      - name: Install dependencies
+      - name: Install launcher and Pages Functions dependencies
+        working-directory: .
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm ci
+
+      - name: Install dependencies
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm ci
+
+      - name: Test the dev console launcher
+        working-directory: .
+        run: node --test Scripts/dev.test.mjs
 
       - name: Configure test API base URL
         run: echo "VITE_API_BASE_URL=http://localhost:5000/api" >> .env
@@ -69,3 +98,10 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Check the production bundle has no dev console
+        run: |
+          if grep -rlE "gf-dev-console|gf-dev-session|__aura_dev" dist; then
+            echo "::error::The production build contains dev console code."
+            exit 1
+          fi
