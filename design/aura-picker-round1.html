@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aura Logbook design picker · Round 1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{font-family:Manrope,system-ui,sans-serif;color:#352d2c;background:#f1ece5;font-synthesis:none;text-rendering:optimizeLegibility}
+*{box-sizing:border-box}
+body{margin:0;line-height:1.5}
+.wrap{max-width:1480px;margin:auto;padding:38px 28px 76px}
+h1,h2,h3,.serif{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;line-height:1.05}
+h1{font-size:clamp(2.6rem,5vw,4.4rem);margin:0 0 8px}
+h2{font-size:2rem;margin:52px 0 6px}
+.intro{max-width:76ch;color:#5e554f;margin:0 0 22px}
+.note{padding:14px 16px;background:#fffcf7;border-left:3px solid #8b6d7d;max-width:80ch;margin:22px 0 30px;font-size:14px}
+.fixed{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 30px}
+.fixed span,.code{font:600 12px "IBM Plex Mono",monospace}
+.fixed span{background:#fffdf9;border:1px solid #d7cec3;border-radius:5px;padding:5px 8px}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:stretch}
+.option{--bg:#f7f2ea;--surface:#fffcf7;--ink:#352d2c;--muted:#665d56;--edge:#d9cec0;--accent:#835b72;background:var(--bg);color:var(--ink);border:1px solid var(--edge);border-radius:16px;padding:13px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.option[data-style="botanical"]{--bg:#e9ecdf;--surface:#f6f7ee;--ink:#28392e;--muted:#4d5f50;--edge:#c4cdbb;--accent:#627651;border-radius:5px}
+.option[data-style="glass"]{--bg:#211832;--surface:#30213d;--ink:#faf4ff;--muted:#d3c3dc;--edge:#59456a;--accent:#e5ba78}
+.option[data-style="museum"]{--bg:#e6edf0;--surface:#f7fafb;--ink:#24343a;--muted:#52666d;--edge:#b8c9cd;--accent:#286a74;border-radius:2px}
+.option[data-style="saas"]{--bg:#f3f5f8;--surface:#fff;--ink:#202938;--muted:#596579;--edge:#d8dee8;--accent:#4269a7;border-radius:10px}
+.head{display:flex;align-items:center;gap:8px;min-height:26px}
+.code{background:var(--ink);color:var(--bg);padding:3px 7px;border-radius:4px}
+.name{font-size:14px;font-weight:700;letter-spacing:.01em}
+.banner{height:70px;overflow:hidden;border-radius:inherit;border:1px solid var(--edge);position:relative;background:var(--surface)}
+.banner img{width:100%;height:100%;object-fit:cover;object-position:center 50%;display:block}
+.banner span{position:absolute;left:9px;bottom:8px;padding:4px 7px;border-radius:3px;background:var(--surface);color:var(--ink);font:600 10px "IBM Plex Mono",monospace}
+.screen{background:var(--surface);border:1px solid var(--edge);border-radius:inherit;padding:11px;display:grid;grid-template-columns:1fr 66px;gap:9px;min-height:158px}
+.option[data-style="glass"] .screen{background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.03)),var(--surface);backdrop-filter:blur(12px)}
+.option[data-style="botanical"] .screen{border-left:4px solid #86906a}
+.option[data-style="museum"] .screen{border-left:4px solid var(--accent)}
+.option[data-style="saas"] .screen{box-shadow:0 3px 12px rgba(38,51,72,.08)}
+.entry h3{font-size:21px;margin:0 0 2px}
+.date{font:10px "IBM Plex Mono",monospace;color:var(--muted);margin-bottom:7px}
+.entry p{font-size:11px;line-height:1.5;color:var(--ink);margin:0 0 9px}
+.tag{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--edge);border-radius:999px;padding:3px 7px;font-size:10px;font-weight:700;color:var(--ink)}
+.tag i{width:8px;height:8px;border-radius:50%;background:#5384b0;display:inline-block}
+.option[data-style="botanical"] .tag{border-radius:2px}
+.option[data-style="museum"] .tag{border-radius:0;text-transform:uppercase;letter-spacing:.06em}
+.option[data-style="saas"] .tag{background:#eaf0fb;border-color:#cbd8ec;color:#34588d}
+.orb-wrap{display:flex;align-items:center;justify-content:center}
+.orb{width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff 0 5%,#dcebf3 17%,#7eaac6 54%,#436987 100%);box-shadow:inset -8px -9px 18px #2d4c6655,inset 5px 5px 12px #ffffffaa,0 7px 20px #668ba966;position:relative}
+.orb:before,.orb:after{content:"";position:absolute;border:1px solid color-mix(in srgb,#84aaca 75%,transparent);border-radius:50%;inset:-6px;transform:rotate(-28deg) scaleY(.46)}
+.orb:after{inset:-11px;transform:rotate(32deg) scaleY(.58)}
+.option[data-style="botanical"] .orb{box-shadow:inset -8px -9px 18px #46654b55,inset 5px 5px 12px #ffffffaa,0 7px 18px #778c6170;background:radial-gradient(circle at 32% 28%,#fff 0 5%,#e4edda 17%,#8dab7d 54%,#53694d 100%)}
+.option[data-style="glass"] .orb{filter:saturate(1.18);box-shadow:inset -8px -9px 18px #35244455,inset 5px 5px 12px #ffffffbb,0 0 20px #d8a8ff77;background:radial-gradient(circle at 32% 28%,#fff 0 5%,#cdeaf1 17%,#8d7cc2 54%,#4d527d 100%)}
+.option[data-style="museum"] .orb{border-radius:8px;transform:rotate(45deg) scale(.76);box-shadow:inset -8px -9px 18px #31545b55,inset 5px 5px 12px #ffffffaa;background:radial-gradient(circle at 32% 28%,#fff 0 5%,#d8f0ea 17%,#72adab 54%,#326e77 100%)}
+.option[data-style="saas"] .orb{width:48px;height:48px;box-shadow:0 4px 11px #51657a40;background:radial-gradient(circle at 32% 28%,#fff 0 5%,#e1eaff 17%,#8ba8dc 54%,#617cac 100%)}
+.term{font-size:12px;color:var(--muted);margin-top:auto;min-height:68px;padding-top:3px}
+.term b{color:var(--ink)}
+.why{font-size:11px;color:var(--muted);border-top:1px solid var(--edge);padding-top:8px;min-height:48px}
+.reply{margin-top:34px;background:#fffcf7;border:1px solid #d9cec0;padding:16px 18px;border-radius:12px;max-width:700px}
+pre{white-space:pre-wrap;font:13px/1.7 "IBM Plex Mono",monospace;margin:8px 0 0;color:#443944}
+footer{margin-top:40px;color:#665d56;font-size:12px;border-top:1px solid #d9cec0;padding-top:12px}
+@media(max-width:1150px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){.wrap{padding:24px 16px 48px}.grid{grid-template-columns:1fr}.option{max-width:520px}.screen{min-height:145px}h2{margin-top:36px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+@page{size:A4 landscape;margin:10mm}
+@media print{body{background:#fff}.wrap{max-width:none;padding:0}.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.option{break-inside:avoid}.note{break-inside:avoid}h2{margin-top:25px}.option[data-style="glass"] .screen{backdrop-filter:none}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>What should Aura feel like?</h1>
+  <p class="intro">The journal text, mood tag, and blue orb stay the same. Existing landscape banners vary by option to help set the scene; they are examples, not a choice of theme family or mode. These are visual proposals, not decisions.</p>
+  <div class="fixed"><span>Headings · Cormorant Garamond</span><span>Body · Manrope</span><span>Code · IBM Plex Mono</span><span>Landscape art · illustrative examples</span></div>
+  <div class="note"><b>Your decision:</b> M3, “Stained-glass light.” No reason was supplied. M1, M2, M4, and M5 are <b>not picked, not banned</b>. This pick names the broad visual direction; the next picker narrows how it appears on journal screens.</div>
+  <h2>Round 1 · Overall visual language</h2>
+  <p class="intro">Each sample uses the same fictional journal entry and blue orb. Landscape artwork comes from different existing theme previews; those family and mode names are not picks. The blue is an illustrative user-recorded color and does not imply a mood meaning.</p>
+  <div class="grid">
+    <article class="option" data-style="spa">
+      <div class="head"><span class="code">M1</span><span class="name">Warm spa journal</span></div>
+      <div class="banner"><img src="../aura-ui/public/theme-assets/backgrounds/banner-aurora-light.png" alt="Aurora light landscape artwork"><span>Quiet landscape</span></div>
+      <div class="screen"><div class="entry"><div class="date">TODAY · JOURNAL</div><h3>A small pause</h3><p>I felt quieter after the walk. I want to keep that steadiness this evening.</p><span class="tag"><i></i>Calm</span></div><div class="orb-wrap"><div class="orb" aria-label="Blue aura orb illustration"></div></div></div>
+      <div class="term"><b>Soft editorial surfaces.</b> Warm neutral space lets the journal text lead, with color kept to a quiet accent.</div>
+      <div class="why">Draws from the current Prism Garden spa proposal.</div>
+    </article>
+    <article class="option" data-style="botanical">
+      <div class="head"><span class="code">M2</span><span class="name">Botanical field journal</span></div>
+      <div class="banner"><img src="../aura-ui/public/theme-assets/backgrounds/banner-earth-light.png" alt="Earth light botanical landscape artwork"><span>Earth light</span></div>
+      <div class="screen"><div class="entry"><div class="date">TODAY / JOURNAL</div><h3>A small pause</h3><p>I felt quieter after the walk. I want to keep that steadiness this evening.</p><span class="tag"><i></i>Calm</span></div><div class="orb-wrap"><div class="orb" aria-label="Blue aura orb illustration"></div></div></div>
+      <div class="term"><b>Field-note layout.</b> A ruled edge and compact labels borrow from notebooks used for observing plants and places.</div>
+      <div class="why">Uses the existing Earth landscape art and restrained botanical cues.</div>
+    </article>
+    <article class="option" data-style="glass">
+      <div class="head"><span class="code">M3</span><span class="name">Stained-glass light</span></div>
+      <div class="banner"><img src="../aura-ui/public/theme-assets/backgrounds/banner-amethyst-dark.png" alt="Amethyst dark luminous landscape artwork"><span>Amethyst dark</span></div>
+      <div class="screen"><div class="entry"><div class="date">TODAY · JOURNAL</div><h3>A small pause</h3><p>I felt quieter after the walk. I want to keep that steadiness this evening.</p><span class="tag"><i></i>Calm</span></div><div class="orb-wrap"><div class="orb" aria-label="Blue aura orb illustration"></div></div></div>
+      <div class="term"><b>Luminous layering.</b> Translucent light and jewel color create depth, like light passing through colored glass.</div>
+      <div class="why">Extends the current luminous banners and prism artwork into the surfaces.</div>
+    </article>
+    <article class="option" data-style="museum">
+      <div class="head"><span class="code">M4</span><span class="name">Gemstone museum labels</span></div>
+      <div class="banner"><img src="../aura-ui/public/theme-assets/backgrounds/banner-ocean-light.png" alt="Ocean light landscape artwork"><span>Color study</span></div>
+      <div class="screen"><div class="entry"><div class="date">JOURNAL ENTRY / TODAY</div><h3>A small pause</h3><p>I felt quieter after the walk. I want to keep that steadiness this evening.</p><span class="tag"><i></i>Calm</span></div><div class="orb-wrap"><div class="orb" aria-label="Blue aura orb illustration"></div></div></div>
+      <div class="term"><b>Exhibition typography.</b> Square edges and clear labels make each color or reflection feel like an object to inspect.</div>
+      <div class="why">A new reference direction using museum signage and gemstone displays.</div>
+    </article>
+    <article class="option" data-style="saas">
+      <div class="head"><span class="code">M5</span><span class="name">Typical SaaS journal</span></div>
+      <div class="banner"><img src="../aura-ui/public/theme-assets/backgrounds/banner-midnight-light.png" alt="Midnight light landscape artwork"><span>Today</span></div>
+      <div class="screen"><div class="entry"><div class="date">TODAY · ENTRY</div><h3>A small pause</h3><p>I felt quieter after the walk. I want to keep that steadiness this evening.</p><span class="tag"><i></i>Calm</span></div><div class="orb-wrap"><div class="orb" aria-label="Blue aura orb illustration"></div></div></div>
+      <div class="term"><b>Utility-first SaaS.</b> Familiar rounded controls, cool neutrals, and a card shadow prioritize a standard app interface.</div>
+      <div class="why">Deliberately conventional, included as a comparison point.</div>
+    </article>
+  </div>
+  <div class="reply"><b>Decision recorded.</b> M3 was picked. Other options remain available for later comparison and have not been rejected.
+  </div>
+  <footer>Sources: Aura Logbook Prism Garden visual system, experience principles, interface theme previews, and the devwiki visual picker format. Sample reflection text is fictional for comparison.</footer>
+</main>
+</body>
+</html>
