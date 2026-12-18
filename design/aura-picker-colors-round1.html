@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aura Logbook color picker · Round 1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{font-family:Manrope,system-ui,sans-serif;color:#352d2c;background:#f1ece5;font-synthesis:none;text-rendering:optimizeLegibility}
+*{box-sizing:border-box}body{margin:0;line-height:1.45}.wrap{max-width:1600px;margin:auto;padding:32px 24px 64px}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;line-height:1.05}h1{font-size:clamp(2.3rem,4vw,3.8rem);margin:0 0 8px}h2{font-size:1.9rem;margin:34px 0 10px}
+p{margin:0}.intro{max-width:80ch;color:#5e554f;margin:0 0 14px}.fixed{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}.fixed span,.code,.hex,.ratio{font:600 11px "IBM Plex Mono",monospace}.fixed span{padding:4px 7px;border:1px solid #d7cec3;background:#fffcf7;border-radius:4px}
+.note{margin:14px 0 24px;padding:12px 14px;background:#fffcf7;border-left:3px solid #7e5d7b;font-size:13px;max-width:90ch;color:#514844}.row{margin-top:34px}.rowhead{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:10px}.rowhead h2{margin:0}.rowhead p{color:#665d56;font-size:12px}
+.options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.option{--canvas:#f7f2ea;--surface:#fffcf7;--raised:#f0e7d9;--ink:#352d2c;--muted:#665d56;--line:#cfc1af;--primary:#7e5d7b;--on-primary:#fff;--accent:#a36654;border:1px solid #d9cec0;background:#fffdfa;border-radius:10px;padding:9px;min-width:0;display:flex;flex-direction:column;gap:7px}
+.head{display:flex;align-items:center;gap:7px;min-height:22px}.code{background:#302a2b;color:#fff;padding:3px 6px;border-radius:4px}.label{font-size:12px;font-weight:700}.hex{margin-left:auto;color:#665d56;font-weight:400}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:6px}.mode{background:var(--canvas);color:var(--ink);border:1px solid var(--line);padding:6px;border-radius:6px;min-width:0;overflow:hidden}.mode.dark{filter:none}
+.banner{height:36px;border-radius:4px;overflow:hidden;position:relative;background:var(--canvas);margin-bottom:5px}.banner img{display:block;width:100%;height:100%;object-fit:cover}.banner b{position:absolute;left:4px;bottom:3px;font:600 8px "IBM Plex Mono",monospace;padding:1px 3px;background:var(--surface);color:var(--ink);border-radius:2px}
+.paper{height:62px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px;display:grid;grid-template-columns:1fr 32px;gap:4px}.paper.raised{background:var(--raised)}.copy{min-width:0}.date{font:7px "IBM Plex Mono",monospace;color:var(--muted);margin-bottom:1px}.title{font:500 12px/1 "Cormorant Garamond",Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.entry{font-size:7px;line-height:1.3;color:var(--ink);margin:2px 0 3px;max-height:18px;overflow:hidden}.tag{display:inline-block;font-size:7px;line-height:1.2;color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:1px 4px}.orb{width:26px;height:26px;border-radius:50%;align-self:center;background:radial-gradient(circle at 32% 28%,#fff 0 7%,#dcebf3 22%,#7eaac6 62%,#436987 100%);box-shadow:inset -4px -5px 8px #2d4c6648,0 3px 7px #668ba955;position:relative}.orb:after{content:"";position:absolute;inset:-5px;border:1px solid #8eb2c9;border-radius:50%;transform:rotate(25deg) scaleY(.48)}
+.colorbar{height:5px;border-radius:3px;background:var(--primary);margin-top:4px}.mode.jewel .banner b{background:var(--primary);color:var(--on-primary)}.mode.jewel .tag{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.mode.saas{--canvas:#f2f5f9!important;--surface:#fff!important;--raised:#e8edf4!important;--ink:#202a3a!important;--muted:#526174!important;--line:#ccd5e2!important;--primary:#315a9b!important;--on-primary:#fff!important}.mode.saas .tag{background:#e6edf8;color:#254a7d;border-color:#bdcce3}.mode.saas .orb{background:radial-gradient(circle at 32% 28%,#fff 0 7%,#e1eaff 22%,#8ba8dc 62%,#617cac 100%)}
+.mode-label{display:flex;justify-content:space-between;gap:4px;align-items:center;font:600 8px "IBM Plex Mono",monospace;color:var(--muted);margin-bottom:4px}.ratio{font-size:7px;color:var(--muted)}.ratio.pass{font-weight:700}.ratio.fail{color:var(--ink);text-decoration:underline wavy #9d342d}
+.lesson{font-size:10px;color:#625951;line-height:1.35;min-height:48px}.lesson b{color:#352d2c}.group{margin-top:8px;border-top:1px solid #e5ddd4;padding-top:5px;font-size:9px;color:#665d56;display:flex;justify-content:space-between;gap:4px}
+.reply{margin-top:30px;background:#fffcf7;border:1px solid #d9cec0;padding:14px 16px;border-radius:10px;max-width:700px;font-size:13px}pre{white-space:pre-wrap;font:12px/1.7 "IBM Plex Mono",monospace;margin:7px 0 0;color:#443944}footer{margin-top:34px;color:#665d56;font-size:11px;border-top:1px solid #d9cec0;padding-top:10px}
+@media(max-width:1120px){.options{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:650px){.wrap{padding:22px 14px 44px}.options{grid-template-columns:1fr}.mode{padding:8px}.paper{height:70px}}
+@page{size:A4 landscape;margin:9mm}@media print{body{background:#fff}.wrap{max-width:none;padding:0}.row{break-before:page;margin-top:0}.row:first-of-type{break-before:auto}.options{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.option{break-inside:avoid;padding:7px}.mode{padding:4px}.paper{height:56px}.banner{height:30px}.lesson{min-height:44px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>How should each theme use color?</h1>
+  <p class="intro">Each row keeps its existing theme family and shows light and dark together. Within the row, the four options compare where the family color sits. The first uses current interface tokens. The others are proposals for color placement, not saved decisions.</p>
+  <div class="fixed"><span>Headings · Cormorant Garamond</span><span>Body · Manrope</span><span>Code · IBM Plex Mono</span><span>Six families stay</span><span>Every option shows light + dark</span></div>
+  <div class="note"><b>Reading the vocabulary:</b> a “canvas” is the page background, a “surface” is the journal panel, and “accent” is the color used to draw attention to a tag or control. Each mini-screen includes the same fictional entry, Calm mood tag, blue aura orb, and that family’s real banner artwork. C4 is the intentionally generic SaaS comparison.</div>
+  <div id="families"></div>
+  <div class="reply"><b>Reply with the family row and option code.</b> You can choose a different option for each family, combine parts, or say none fit.
+    <pre>Aurora: C_ because …
+Earth: C_ because …
+Ocean: C_ because …
+Sunset: C_ because …
+Amethyst: C_ because …
+Midnight: C_ because …</pre>
+  </div>
+  <footer>Palette values for C1 are copied from aura-ui/src/theme/interfaceThemes.ts. C2 and C3 reuse those same semantic colors but place them differently. C4 is proposed. Contrast badges calculate text-to-background ratios for primary ink, supporting text, and primary action text against the surfaces displayed. A passing value is at least 4.5:1. Sources: Prism Garden visual system, interface theme previews, and devwiki picker format.</footer>
+</main>
+<script>
+const palettes={
+ Aurora:{light:{canvas:'#FBF6EC',surface:'#FFFCF7',raised:'#F0E7D9',ink:'#352D2C',muted:'#665D56',line:'#CFC1AF',primary:'#7E5D7B',on:'#FFFFFF',accent:'#A36654'},dark:{canvas:'#170F26',surface:'#211640',raised:'#30214B',ink:'#FBF6FF',muted:'#D2C5E0',line:'#59476C',primary:'#B58BE6',on:'#1D1230',accent:'#E8B8CE'}},
+ Earth:{light:{canvas:'#F4F5EF',surface:'#FCFDF8',raised:'#E7EDE2',ink:'#26342B',muted:'#536257',line:'#C8D3C6',primary:'#486649',on:'#FFFFFF',accent:'#835B32'},dark:{canvas:'#1C2A22',surface:'#28392F',raised:'#354A3D',ink:'#F7F4EA',muted:'#D3D9CB',line:'#596D5F',primary:'#D5C5A1',on:'#26362D',accent:'#B8CA9A'}},
+ Ocean:{light:{canvas:'#EFF7F8',surface:'#FCFFFF',raised:'#DFF0F2',ink:'#16313B',muted:'#4E6870',line:'#BCD3D9',primary:'#266B7A',on:'#FFFFFF',accent:'#9A543C'},dark:{canvas:'#0C2233',surface:'#102B43',raised:'#193A53',ink:'#F1FAFC',muted:'#C5DDE1',line:'#3B6172',primary:'#8CC8D5',on:'#102B3A',accent:'#8CC8C5'}},
+ Sunset:{light:{canvas:'#FFF4ED',surface:'#FFFCF8',raised:'#F9E5D9',ink:'#3B2630',muted:'#735A60',line:'#E2C4B9',primary:'#985036',on:'#FFFFFF',accent:'#984B40'},dark:{canvas:'#351E2B',surface:'#542A3A',raised:'#69394B',ink:'#FFF7EF',muted:'#EBD5C8',line:'#865466',primary:'#F3C37A',on:'#3B2530',accent:'#E99A74'}},
+ Amethyst:{light:{canvas:'#F7F2FA',surface:'#FFFCFF',raised:'#EDE3F4',ink:'#30243B',muted:'#685870',line:'#D8C8E1',primary:'#70458F',on:'#FFFFFF',accent:'#A14D70'},dark:{canvas:'#21182F',surface:'#302044',raised:'#412B59',ink:'#FBF5FF',muted:'#D7C9E4',line:'#665079',primary:'#D6B8E8',on:'#2C1B3D',accent:'#F0C7B5'}},
+ Midnight:{light:{canvas:'#F1F4FB',surface:'#FBFCFF',raised:'#E1E8F4',ink:'#1B2539',muted:'#53617A',line:'#C5D0E2',primary:'#405689',on:'#FFFFFF',accent:'#8C5735'},dark:{canvas:'#0E1529',surface:'#11182F',raised:'#1D2945',ink:'#F3F5FF',muted:'#C5CDE5',line:'#3F4D72',primary:'#AAB4E6',on:'#17213B',accent:'#F1D7B5'}}
+};
+const options=[
+ {id:'C1',name:'Current family palette',style:'current',lesson:'Semantic color system. Each family keeps its own established background, text, and accent colors.'},
+ {id:'C2',name:'Tinted journal surface',style:'raised',lesson:'Tonal surface. The entry panel uses the family’s existing raised color, while labels keep their current contrast.'},
+ {id:'C3',name:'Jewel color marker',style:'jewel',lesson:'Accent blocking. The family color appears in a small label and banner marker, leaving long reading areas calm.'},
+ {id:'C4',name:'Typical SaaS blue',style:'saas',lesson:'Shared neutral palette. Every family gets the same cool gray surface and blue accent, like a conventional SaaS app.'},
+];
+const hexRgb=h=>h.replace('#','').match(/../g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+const lum=h=>{const[r,g,b]=hexRgb(h);return .2126*r+.7152*g+.0722*b};
+const ratio=(a,b)=>{const[x,y]=[lum(a),lum(b)].sort((m,n)=>n-m);return((x+.05)/(y+.05)).toFixed(2)};
+function badges(p){const tagText=p.tagText??p.ink,tagBg=p.tagBg??p.surface;const checks=[[p.ink,p.canvas,'ink / canvas'],[p.ink,p.surface,'ink / surface'],[p.muted,p.canvas,'support / canvas'],[p.muted,p.surface,'support / surface'],[p.on,p.primary,'button text / accent'],[tagText,tagBg,'mood tag text / fill']];return checks.map(([fg,bg,label])=>{const n=ratio(fg,bg);return `<span class="ratio ${Number(n)>=4.5?'pass':'fail'}" title="${label}: ${n}:1">${label} ${n}:1</span>`}).join(' · ')}
+function sample(family,mode,palette,opt){let p={...palette};if(opt.style==='raised')p.surface=p.raised;if(opt.style==='jewel'){p.tagText=p.on;p.tagBg=p.primary}if(opt.style==='saas')p={canvas:'#F2F5F9',surface:'#FFFFFF',raised:'#E8EDF4',ink:'#202A3A',muted:'#526174',line:'#CCD5E2',primary:'#315A9B',on:'#FFFFFF',accent:'#315A9B',tagText:'#254A7D',tagBg:'#E6EDF8'};const cls=`mode ${mode} ${opt.style}`;const useRaised=opt.style==='raised'?'raised':'';const slug=family.toLowerCase();return `<div class="${cls}" style="--canvas:${p.canvas};--surface:${p.surface};--raised:${p.raised};--ink:${p.ink};--muted:${p.muted};--line:${p.line};--primary:${p.primary};--on-primary:${p.on};--accent:${p.accent}"><div class="mode-label"><span>${mode.toUpperCase()}</span><span>${family} banner</span></div><div class="banner"><img src="../aura-ui/public/theme-assets/backgrounds/banner-${slug}-${mode}.png" alt="${family} ${mode} landscape banner"><b>${opt.style==='jewel'?'COLOR STUDY':'TODAY'}</b></div><div class="paper ${useRaised}"><div class="copy"><div class="date">TODAY / JOURNAL</div><div class="title">A small pause</div><p class="entry">I felt quieter after the walk. I want to keep that steadiness this evening.</p><span class="tag">Calm</span></div><div class="orb" role="img" aria-label="Blue aura orb"></div></div><div class="colorbar"></div><div>${badges(p)}</div></div>`}
+document.getElementById('families').innerHTML=Object.entries(palettes).map(([family,modes])=>`<section class="row"><header class="rowhead"><h2>${family}</h2><p>Choose a color treatment for this family. Light and dark previews are paired in every option.</p></header><div class="options">${options.map(opt=>`<article class="option"><div class="head"><span class="code">${opt.id}</span><span class="label">${opt.name}</span><span class="hex">${opt.style==='current'?'current code':'proposed'}</span></div><div class="modes">${sample(family,'light',modes.light,opt)}${sample(family,'dark',modes.dark,opt)}</div><p class="lesson"><b>${opt.style==='current'?'Current palette.':opt.style==='saas'?'Proposed comparison.':'Design term.'}</b> ${opt.lesson}</p></article>`).join('')}</div></section>`).join('');
+</script>
+</body>
+</html>
