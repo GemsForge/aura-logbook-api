@@ -84,6 +84,10 @@ Development or FIT data store through the normal sign-up flow, then list them in
 - **Switching:** when someone is signed in, the console asks first. Aura's adapter
   (`aura-ui/src/components/dev/AuraDevConsole.tsx`) then clears every RTK Query cache and the old session,
   hydrates the new one and opens the dashboard.
+- **Active client (dev-console 0.2.0, #570):** after a switch the Test data line shows **Signed in as**
+  *label* and the dropdown keeps that client across reloads. The console remembers only the synthetic id
+  and label in `localStorage`, never the token, and clears both when Aura signs out (`isSignedIn` reads
+  `auth.isAuthenticated`).
 
 **Example:** signed in as Client A, you pick Client B. A dialog warns that unsaved changes will be lost;
 after **Switch**, Client A's moods are gone from the cache and the dashboard loads Client B's.
