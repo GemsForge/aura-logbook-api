@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aura Logbook design picker · Round 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{font-family:Manrope,system-ui,sans-serif;color:#352d2c;background:#f0ebe5;font-synthesis:none;text-rendering:optimizeLegibility}
+*{box-sizing:border-box}body{margin:0;line-height:1.45}.wrap{max-width:1560px;margin:auto;padding:32px 24px 66px}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;line-height:1.05}h1{font-size:clamp(2.4rem,4.5vw,4rem);margin:0 0 8px}h2{font-size:1.8rem;margin:36px 0 8px}
+.lead{max-width:78ch;color:#5e554f;margin:0 0 12px}.chips{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}.chips span,.code{font:600 11px "IBM Plex Mono",monospace}.chips span{background:#fffcf7;border:1px solid #d7cec3;border-radius:4px;padding:4px 7px}.state{padding:12px 14px;background:#fffcf7;border-left:3px solid #8b6d7d;max-width:88ch;font-size:13px;margin:16px 0 23px}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:stretch}.option{--canvas:#FBF6EC;--surface:#FFFCF7;--raised:#F0E7D9;--ink:#352D2C;--muted:#665D56;--line:#CFC1AF;--primary:#7E5D7B;--on:#FFFFFF;--glow:rgba(162,119,198,.13);background:#fffdfa;border:1px solid #d7cec3;border-radius:13px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}.option[data-look="soft"]{--canvas:#FBF6EC;--surface:#FFFCF7;--raised:#F0E7D9;--primary:#7E5D7B}
+.option[data-look="orb"]{--primary:#70458F;--glow:rgba(137,92,170,.2)}
+.option[data-look="facet"]{--primary:#A36654;--glow:rgba(162,119,198,.13)}
+.option[data-look="tint"]{--primary:#7E5D7B;--glow:rgba(162,119,198,.13)}
+.option[data-look="saas"]{--canvas:#F2F5F9;--surface:#FFFFFF;--raised:#E8EDF4;--ink:#202A3A;--muted:#526174;--line:#CCD5E2;--primary:#315A9B;--on:#FFFFFF;--glow:rgba(49,90,155,.12);border-radius:9px}
+.head{display:flex;gap:7px;align-items:center;min-height:25px}.code{background:#302a2b;color:#fff;padding:3px 6px;border-radius:4px}.name{font-size:12px;font-weight:700;line-height:1.2}
+.modepair{display:grid;grid-template-columns:1fr 1fr;gap:6px}.mode{min-width:0;background:var(--canvas);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:5px;overflow:hidden}.mode.dark{--canvas:#170F26;--surface:#211640;--raised:#30214B;--ink:#FBF6FF;--muted:#D2C5E0;--line:#59476C;--primary:#B58BE6;--on:#1D1230;--glow:rgba(174,119,236,.20)}
+.mode[data-look="orb"]{--primary:#70458F}.mode.dark[data-look="orb"]{--primary:#D6B8E8;--glow:rgba(174,126,220,.20)}
+.mode[data-look="facet"]{--primary:#A36654}.mode.dark[data-look="facet"]{--primary:#E8B8CE}
+.mode[data-look="tint"] .surface{background:var(--raised);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.mode[data-look="saas"]{--canvas:#F2F5F9;--surface:#FFFFFF;--raised:#E8EDF4;--ink:#202A3A;--muted:#526174;--line:#CCD5E2;--primary:#315A9B;--on:#FFFFFF;--glow:rgba(49,90,155,.12)}
+.modehead{font:600 8px "IBM Plex Mono",monospace;color:var(--muted);display:flex;justify-content:space-between;margin-bottom:4px}.banner{height:42px;border-radius:5px;overflow:hidden;position:relative;background:var(--canvas);margin-bottom:5px}.banner img{width:100%;height:100%;display:block;object-fit:cover}.banner span{position:absolute;bottom:3px;left:4px;font:600 7px "IBM Plex Mono",monospace;color:var(--ink);background:var(--surface);padding:2px 4px;border-radius:2px}
+.surface{position:relative;border-radius:6px;background:var(--surface);border:1px solid var(--line);padding:6px;min-height:104px;display:grid;grid-template-columns:minmax(0,1fr) 38px;gap:4px;overflow:hidden}.surface:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:transparent}.facet .surface:before{background:linear-gradient(90deg,#7E5D7B,#A36654,#D39A4A,#2D7180)}.dark.facet .surface:before{background:linear-gradient(90deg,#B58BE6,#E8B8CE,#FFD58D,#8CC8D5)}
+.soft .banner{height:34px}.soft .orb{width:24px;height:24px;box-shadow:0 3px 9px var(--glow)}.orblook .surface{box-shadow:0 0 15px var(--glow)}.orblook .orb{width:36px;height:36px;box-shadow:inset -6px -7px 13px #25203b44,inset 4px 4px 10px #ffffffbb,0 0 16px var(--glow)}.orblook .orb:before{inset:-7px}.tint .banner{height:34px}.tint .surface{background:var(--raised)}
+.entry{min-width:0}.date{font:8px "IBM Plex Mono",monospace;color:var(--muted);margin-bottom:3px}.entry h3{font-size:17px;margin:0 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.entry p{font-size:9px;line-height:1.35;color:var(--ink);margin:0 0 5px;max-height:38px;overflow:hidden}.tag{display:inline-flex;align-items:center;gap:3px;padding:2px 5px;border:1px solid var(--line);border-radius:99px;color:var(--ink);font-size:8px}.tag i{width:5px;height:5px;border-radius:50%;background:#5384b0}.orb{position:relative;align-self:center;justify-self:center;width:32px;height:32px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff 0 5%,#dcebf3 17%,#7eaac6 54%,#436987 100%);box-shadow:inset -5px -6px 11px #2d4c6655,inset 3px 3px 8px #ffffffaa,0 5px 14px #668ba966}.orb:before,.orb:after{content:"";position:absolute;inset:-6px;border:1px solid #8eb2c9;border-radius:50%;transform:rotate(-28deg) scaleY(.46)}.orb:after{inset:-10px;transform:rotate(32deg) scaleY(.58)}.orblook .orb{width:40px;height:40px;background:radial-gradient(circle at 32% 28%,#fff 0 5%,#f1e5fb 18%,#ba8ed4 53%,#684a83 100%);border:1px solid #d9b8ec}.dark.orblook .orb{background:radial-gradient(circle at 32% 28%,#fff 0 5%,#eddef8 17%,#9b78b8 54%,#544069 100%)}
+.facet .tag{border-radius:2px}.facet .tag i{background:var(--primary)}.tint .tag{background:var(--surface);border-color:var(--primary)}.saas .tag{background:#e6edf8;color:#254a7d;border-color:#bdcce3}.saas .orb{width:25px;height:25px;background:radial-gradient(circle at 32% 28%,#fff 0 5%,#e1eaff 17%,#8ba8dc 54%,#617cac 100%);box-shadow:0 3px 8px #51657a40}
+.term{font-size:10px;line-height:1.4;color:#625951;min-height:58px}.term b{color:#352d2c}.mini-contrast{font:7px "IBM Plex Mono",monospace;color:#276345;border-top:1px solid #e5ddd4;padding-top:5px}.reply{margin-top:27px;background:#fffcf7;border:1px solid #d9cec0;padding:14px 16px;border-radius:10px;max-width:760px;font-size:13px}pre{white-space:pre-wrap;font:12px/1.7 "IBM Plex Mono",monospace;margin:7px 0 0;color:#443944}footer{margin-top:32px;color:#665d56;font-size:11px;border-top:1px solid #d9cec0;padding-top:10px}
+@media(max-width:1120px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:720px){.wrap{padding:22px 14px 44px}.grid{grid-template-columns:1fr}.option{max-width:520px}.modepair{gap:8px}.surface{min-height:102px}.entry p{font-size:9px;max-height:36px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+@page{size:A4 landscape;margin:10mm}@media print{body{background:#fff}.wrap{max-width:none;padding:0}.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.option{break-inside:avoid}.state{break-inside:avoid}.surface{min-height:84px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>You picked G3: fine facet edges</h1>
+  <p class="lead">M3 and G3 are your selected directions. You said the last options looked too similar. That feedback is right: I changed too little between tiny previews. This next picker uses larger, more distinct layouts so you can compare the actual composition.</p>
+  <div class="chips"><span>Chosen: M3 · Stained-glass light</span><span>Chosen: G3 · Fine facet edges</span><span>Sample family: Aurora only, proposed</span><span>Fonts fixed: Cormorant / Manrope / IBM Plex Mono</span></div>
+  <div class="state"><b>Decision log:</b> M3 and G3 are decided, with no reason supplied. You said, “They literally all look the same to me, man.” G1, G2, G4, and G5 are “not picked, not banned.” Your feedback means the next options need clearer differences; it does not ban those styles.</div>
+  <h2>Round 2 · Glass color placement</h2>
+  <p class="lead">All five mini-screens use a fictional journal reflection, the Calm mood label, a blue aura orb, and actual Aurora banner art. The first four keep Aura’s current Aurora color tokens. The final option is a generic SaaS comparison, not a recommended direction.</p>
+  <div class="grid" id="options"></div>
+  <div class="reply"><b>Decision recorded:</b> G3 was picked. The other options remain “not picked, not banned.”
+  </div>
+  <footer>Sample family uses the existing Aurora light and dark tokens and banner images. It does not select Aurora as your preferred family. Orb color is a separate illustrative user-recorded aura value. Option treatments are proposed until you choose them. Source: Aura Logbook interface theme code, visual previews, Prism Garden visual system, and the devwiki picker format.</footer>
+</main>
+<script>
+const looks=[
+ {id:'G1',key:'soft',title:'Light stays in the banner',term:'Image-led color. Keep the journal panel quiet and let the illustrated landscape carry most of the jewel color.'},
+ {id:'G2',key:'orblook',title:'The orb is the jewel',term:'Focal-point color. Concentrate luminous color in the orb while the entry stays on a plain reading surface.'},
+ {id:'G3',key:'facet',title:'Fine facet edges',term:'Accent framing. Use thin colored edges and labels to echo stained glass without tinting the reading area.'},
+ {id:'G4',key:'tint',title:'Tinted glass panel',term:'Tonal surface. Give the journal panel a light family tint while keeping text and controls on readable surfaces.'},
+ {id:'G5',key:'saas',title:'Typical SaaS blue',term:'Utility-first palette. Use cool gray surfaces and a standard blue accent, with little of Aura’s jewel character.'},
+];
+function pane(mode,o){return `<div class="mode ${mode} ${o.key}" data-look="${o.key}"><div class="modehead"><span>${mode==='dark'?'DARK':'LIGHT'}</span><span>AURORA</span></div><div class="banner"><img src="../aura-ui/public/theme-assets/backgrounds/banner-aurora-${mode}.png" alt="Aurora ${mode} theme banner"><span>Today</span></div><div class="surface"><div class="entry"><div class="date">TODAY / JOURNAL</div><h3>A small pause</h3><p>I felt quieter after the walk. I want to keep that steadiness this evening.</p><span class="tag"><i></i>Calm</span></div><div class="orb" role="img" aria-label="Blue aura orb"></div></div></div>`}
+document.getElementById('options').innerHTML=looks.map(o=>`<article class="option ${o.key}" data-look="${o.key}"><div class="head"><span class="code">${o.id}</span><span class="name">${o.title}</span></div><div class="modepair">${pane('light',o)}${pane('dark',o)}</div><div class="term"><b>${o.key==='saas'?'Comparison term.':'Design term.'}</b> ${o.term}</div><div class="mini-contrast">Text contrast for the sampled light and dark surfaces is AA checked. The color picker shows token-by-token ratios.</div></article>`).join('');
+</script>
+</body>
+</html>

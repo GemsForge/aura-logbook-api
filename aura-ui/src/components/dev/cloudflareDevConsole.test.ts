@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { handleFitClients, handleFitStatus, handleFitTestLogin } from "../../../../functions/_lib/devToolbar";
+import { handleFitClients, handleFitStatus, handleFitTestLogin } from "../../../../functions/_lib/devConsole";
 
 const clients = [
   { id: "synthetic-a", label: "Synthetic Test Client A", email: "a@example.test", password: "private-sample-password-a" },
@@ -16,13 +16,24 @@ const env = {
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe("Cloudflare FIT developer-toolbar functions", () => {
+describe("Cloudflare FIT dev console functions (shared hosted handler)", () => {
   it("keeps its routes absent unless explicitly enabled for FIT", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    const response = await handleFitClients({ request: new Request("https://fit-ui.example.test/__aura_dev/test-clients"), env: { ...env, AURA_ENV: "PRO" } });
-    expect(response.status).toBe(404);
+    const request = new Request("https://fit-ui.example.test/__aura_dev/status");
+    for (const disabled of [{ ...env, AURA_ENV: "PRO" }, { ...env, AURA_ENV: "Production" }, { ...env, AURA_DEV_TOOLBAR_ENABLED: "false" }, { ...env, AURA_ENV: undefined }]) {
+      expect((await handleFitClients({ request, env: disabled })).status).toBe(404);
+      expect((await handleFitStatus({ request, env: disabled })).status).toBe(404);
+    }
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("never reports services or git, so no process controls reach a hosted site", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("ok", { status: 200 })));
+    const body = await (await handleFitStatus({ request: new Request("https://fit-ui.example.test/__aura_dev/status"), env })).json();
+    expect(body.capabilities).not.toContain("processControl");
+    expect(body.services).toBeNull();
+    expect(body.git).toBeNull();
   });
 
   it("returns only configured synthetic labels and IDs", async () => {
@@ -51,7 +62,12 @@ describe("Cloudflare FIT developer-toolbar functions", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
     const response = await handleFitStatus({ request: new Request("https://fit-ui.example.test/__aura_dev/status"), env });
-    expect(await response.json()).toEqual({ state: "ready", detail: "FIT API and database are ready." });
+    const body = await response.text();
+    expect(JSON.parse(body)).toEqual({
+      app: "Aura Logbook", environment: "FIT", capabilities: ["health", "testClients"],
+      health: { state: "ready", detail: "FIT API is ready." }, services: null, git: null,
+    });
+    expect(body).not.toContain("private upstream data");
   });
 
   it("uses Aura login with the selected server-side identity and returns only the normal JWT response", async () => {
@@ -81,7 +97,7 @@ describe("Cloudflare FIT developer-toolbar functions", () => {
     expect(missing.status).toBe(404);
     vi.stubGlobal("fetch", vi.fn());
     const badOrigin = await handleFitStatus({ request: new Request("https://fit-ui.example.test/__aura_dev/status"), env: { ...env, API_TUNNEL_URL: "http://fit-api.example.test" } });
-    expect(badOrigin.status).toBe(503);
+    expect((await badOrigin.json()).health).toEqual({ state: "failed", detail: "FIT API is unavailable." });
     expect(fetch).not.toHaveBeenCalled();
   });
 });

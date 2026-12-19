@@ -6,11 +6,19 @@ import tsconfigPaths from "vite-tsconfig-paths";
 
 /** Lets an isolated UI worktree proxy to its own API without disturbing another local run. */
 const apiProxyTarget = process.env.AURA_API_PROXY_TARGET ?? "http://127.0.0.1:5082";
-// The root launcher supplies this private loopback proxy only for local development.
-const devControlTarget = process.env.AURA_DEV_CONTROL_TARGET;
+/**
+ * Proxies the dev console's `/__aura_dev` routes to the loopback companion, adding the per-run token on the
+ * server side. Only `npm run dev` at the repository root (gf-dev wrapper) sets GF_DEV_*; plain `vite` and
+ * every build skip the import, so builds never depend on the root-level @gemsforge/dev-companion install.
+ */
+async function devConsoleProxy(command: string) {
+  if (command !== "serve" || !process.env.GF_DEV_CONTROL_TOKEN) return {};
+  const { gemsforgeDevProxy } = await import("@gemsforge/dev-companion/vite");
+  return gemsforgeDevProxy();
+}
 
 // https://vitejs.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(async ({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
   // Production and dedicated FIT bundles require the Pages proxy's same-origin API base.
   if (["production", "fit"].includes(mode) && !env.VITE_API_BASE_URL?.trim()) {
@@ -28,7 +36,7 @@ export default defineConfig(({ mode }) => {
       // Route phone-preview API requests through the laptop while the API remains on loopback.
       proxy: {
         "/api": { target: apiProxyTarget, changeOrigin: true },
-        ...(devControlTarget ? { "/__aura_dev": { target: devControlTarget, changeOrigin: true } } : {}),
+        ...(await devConsoleProxy(command)),
       },
     },
     test: {
