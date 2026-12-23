@@ -4,9 +4,9 @@ import FormLabel from "@mui/joy/FormLabel";
 import Radio from "@mui/joy/Radio";
 import RadioGroup from "@mui/joy/RadioGroup";
 import Typography from "@mui/joy/Typography";
-import { Controller, type Control, type FieldErrors, type UseFormSetValue, useWatch } from "react-hook-form";
-import { AuraButton as Button } from "@/components/ui/AuraButton";
-import { AuraInput as TextField } from "@/components/ui/AuraInput";
+import { Controller, type Control, type UseFormSetValue, useWatch } from "react-hook-form";
+import { Button } from "@gemsforge/ui";
+import { FormTextField } from "@/components/form/FormTextField";
 import type { EditProfileFormData } from "@/features/auth/models/EditProfileSchema";
 import {
   deviceLocationFailureCopy,
@@ -17,7 +17,6 @@ import {
 interface WeatherLocationFieldProps {
   control: Control<EditProfileFormData>;
   setValue: UseFormSetValue<EditProfileFormData>;
-  errors: FieldErrors<EditProfileFormData>;
 }
 
 /**
@@ -25,7 +24,7 @@ interface WeatherLocationFieldProps {
  * location asks the browser for permission only when the user presses the button here, never
  * on page load; failures explain what happened and offer typing a city instead.
  */
-export function WeatherLocationField({ control, setValue, errors }: WeatherLocationFieldProps) {
+export function WeatherLocationField({ control, setValue }: WeatherLocationFieldProps) {
   const mode = useWatch({ control, name: "weatherLocationMode" });
   const [deviceStatus, setDeviceStatus] = useState<"idle" | "asking" | "failed">("idle");
   const [deviceMessage, setDeviceMessage] = useState("");
@@ -75,25 +74,16 @@ export function WeatherLocationField({ control, setValue, errors }: WeatherLocat
         <Box role={deviceStatus === "failed" ? "alert" : "status"} sx={{ mt: 0.5, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
           <Typography level="body-sm" sx={{ color: deviceStatus === "failed" ? "danger.plainColor" : "text.secondary" }}>{deviceMessage}</Typography>
           {deviceStatus === "failed" && (
-            <Button variant="outlined" size="small" onClick={() => chooseMode("City")}>Type a city instead</Button>
+            <Button variant="outline" onClick={() => chooseMode("City")}>Type a city instead</Button>
           )}
         </Box>
       )}
 
       {mode === "City" && (
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "2fr 1.4fr 1fr" }, gap: 1, mt: 1 }}>
-          <Controller name="weatherCity" control={control} render={({ field }) => (
-            <TextField {...field} value={field.value ?? ""} label="City" size="sm" autoComplete="address-level2"
-              error={!!errors.weatherCity} helperText={errors.weatherCity?.message} />
-          )} />
-          <Controller name="weatherRegion" control={control} render={({ field }) => (
-            <TextField {...field} value={field.value ?? ""} label="State or region (optional)" size="sm" autoComplete="address-level1"
-              error={!!errors.weatherRegion} helperText={errors.weatherRegion?.message} />
-          )} />
-          <Controller name="weatherCountry" control={control} render={({ field }) => (
-            <TextField {...field} value={field.value ?? ""} label="Country code" placeholder="US" size="sm" autoComplete="country"
-              slotProps={{ input: { maxLength: 2 } }} error={!!errors.weatherCountry} helperText={errors.weatherCountry?.message} />
-          )} />
+          <FormTextField control={control} name="weatherCity" label="City" autoComplete="address-level2" />
+          <FormTextField control={control} name="weatherRegion" label="State or region (optional)" autoComplete="address-level1" />
+          <FormTextField control={control} name="weatherCountry" label="Country code" placeholder="US" autoComplete="country" maxLength={2} />
         </Box>
       )}
 

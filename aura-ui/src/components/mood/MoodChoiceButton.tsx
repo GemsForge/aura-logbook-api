@@ -1,4 +1,5 @@
-import { AuraButton } from "@/components/ui/AuraButton";
+import Box from "@mui/joy/Box";
+import { Button } from "@gemsforge/ui";
 import { MoodIcon } from "./MoodIcon";
 import { getMoodPillSx } from "./moodPillStyles";
 
@@ -7,9 +8,9 @@ export function MoodChoiceButton({ label, icon, color, selected, disabled = fals
   label: string; icon?: string; color: string; selected?: boolean;
   disabled?: boolean; onClick: () => void; describedBy?: string;
 }) {
-  return <AuraButton type="button" size="sm" variant="soft" color="neutral" disabled={disabled}
-    aria-label={label} aria-pressed={selected} aria-describedby={describedBy} onClick={onClick} data-mood-color={color}
+  return <Box component={Button} variant="outline" tone="neutral" type="button" disabled={disabled}
+    label={label} pressed={selected} aria-describedby={describedBy} onClick={onClick} data-mood-color={color}
     sx={{ ...getMoodPillSx(color, { selected: selected === true, interactive: true }), flexShrink: 0, display: "inline-flex", alignItems: "center", gap: .5, px: 1, py: .25, minHeight: 44, borderRadius: "sm", borderWidth: selected ? 2 : 1, whiteSpace: "nowrap" }}>
     <MoodIcon icon={icon} size={20} />{label}
-  </AuraButton>;
+  </Box>;
 }

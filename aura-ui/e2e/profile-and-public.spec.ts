@@ -34,7 +34,7 @@ async function openProfile(page: Page, width: number) {
   await expect(page.getByRole("radiogroup", { name: "Interface theme" })).toBeVisible();
   // "Visible" fires mid fade-in; wait until the dialog is fully opaque before measuring or capturing it.
   await expect
-    .poll(() => page.locator(".MuiDialog-container").evaluate((element) => getComputedStyle(element).opacity))
+    .poll(() => page.locator(".gf-dialog").evaluate((element) => getComputedStyle(element).opacity))
     .toBe("1");
 }
 

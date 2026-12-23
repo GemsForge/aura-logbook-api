@@ -26,13 +26,16 @@ describe("ForgotPassword", () => {
     type(/email/i, "someone@example.test");
     fireEvent.click(screen.getByRole("button", { name: /send reset link/i }));
 
-    expect(await screen.findByRole("button", { name: "Sending reset link" })).toBeDisabled();
+    const pending = screen.getByRole("button", { name: /send reset link/i });
+    await waitFor(() => expect(pending).toHaveAttribute("aria-disabled", "true"));
+    // Enter in the only field would otherwise send a second request.
+    fireEvent.submit(pending.closest("form")!);
     await act(async () => finishRequest({ message: "ok" }));
 
     const confirmation = await screen.findByRole("status");
     expect(confirmation).toHaveTextContent(FORGOT_PASSWORD_CONFIRMATION);
     await waitFor(() => expect(confirmation).toHaveFocus());
-    expect(AuthApi.forgotPassword).toHaveBeenCalledWith("someone@example.test");
+    expect(AuthApi.forgotPassword).toHaveBeenCalledExactlyOnceWith("someone@example.test");
   });
 
   it("validates the email before calling the API", async () => {
@@ -88,7 +91,7 @@ describe("ResetPassword", () => {
     type(/confirm new password/i, "NewPassword1");
     fireEvent.click(screen.getByRole("button", { name: /reset password/i }));
 
-    expect(await screen.findByRole("button", { name: "Resetting password" })).toBeDisabled();
+    await waitFor(() => expect(screen.getByRole("button", { name: /reset password/i })).toHaveAttribute("aria-disabled", "true"));
     await act(async () => finishReset({ message: "ok" }));
 
     const success = await screen.findByRole("status");

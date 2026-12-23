@@ -204,7 +204,7 @@ export default function MoodCalendar({
           </IconButton>
         </Box>
         {!isDesktop && (
-          <SegmentedToggle label="Calendar size" size="sm" value={view} onChange={chooseView} controls="mood-calendar-grid"
+          <SegmentedToggle label="Calendar size" value={view} onChange={chooseView} controls="mood-calendar-grid"
             options={[{ value: "week", label: "Week" }, { value: "month", label: "Month" }]} />
         )}
       </Box>

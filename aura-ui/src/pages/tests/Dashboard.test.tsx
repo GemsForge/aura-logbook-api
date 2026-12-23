@@ -179,8 +179,8 @@ describe("Dashboard", () => {
 
   it("shows the secondary check-in actions as buttons", () => {
     renderWithProviders(<Dashboard />, { preloadedState: createAuthenticatedState() });
-    expect(screen.getByRole("button", { name: "More moods" })).toHaveClass("MuiButton-variantOutlined");
-    expect(screen.getByRole("button", { name: "Add more detail" })).toHaveClass("MuiButton-variantOutlined");
+    expect(screen.getByRole("button", { name: "More moods" })).toHaveClass("gf-btn--secondary");
+    expect(screen.getByRole("button", { name: "Add more detail" })).toHaveClass("gf-btn--outline");
   });
 
   it("shows a gentle empty summary without a streak when there are no entries", () => {

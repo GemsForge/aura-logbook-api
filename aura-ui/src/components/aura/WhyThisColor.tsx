@@ -4,7 +4,7 @@ import Link from "@mui/joy/Link";
 import List from "@mui/joy/List";
 import ListItem from "@mui/joy/ListItem";
 import Typography from "@mui/joy/Typography";
-import { AuraModal } from "@/components/ui/AuraModal";
+import { Dialog } from "@gemsforge/ui";
 import { useGetCurrentAuraQuery } from "@/store/auraApi";
 import { useGetCurrentUserQuery } from "@/store/authApi";
 import { useGetAllMoodsQuery } from "@/store/moodApi";
@@ -30,7 +30,7 @@ export function WhyThisColor() {
   return (
     <>
       <Link component="button" onClick={() => setOpen(true)} sx={{ minHeight: 44 }}>Why this color?</Link>
-      <AuraModal open={open} onClose={() => setOpen(false)} title="Today’s color">
+      <Dialog open={open} onClose={() => setOpen(false)} title="Today’s color">
         {color && (
           <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1.5 }}>
             <Box aria-label="Current reflected color" role="img" sx={{ width: 36, height: 36, borderRadius: "50%", bgcolor: color, border: "1px solid", borderColor: "divider" }} />
@@ -54,7 +54,7 @@ export function WhyThisColor() {
             : <Typography level="body-sm" sx={{ mt: 1 }}>Your color takes shape as you check in and can shift with what you record.</Typography>}
           <Typography level="body-xs" color="neutral">Recent check-ins have the strongest influence. This is a reflection, not a label.</Typography>
         </Box>
-      </AuraModal>
+      </Dialog>
     </>
   );
 }

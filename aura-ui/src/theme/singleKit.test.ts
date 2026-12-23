@@ -4,10 +4,9 @@ import { describe, expect, it } from "vitest";
 
 const root = join(process.cwd(), "src");
 
-/** Material stays only where the date pickers or the shared dialog still need it. */
+/** Material stays only where the date pickers still need it. */
 const allowed = new Set([
   "main.tsx",
-  "components/ui/AuraModal.tsx",
   "test/testUtilities.tsx",
   "theme/index.ts",
 ]);

@@ -20,7 +20,7 @@ import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 import { useForm, type Resolver } from "react-hook-form";
 import EditProfileForm from "./EditProfile/EditProfileForm";
-import { AuraModal } from "../ui/AuraModal";
+import { Dialog } from "@gemsforge/ui";
 import { useGetReferenceDataQuery } from "@/store/referenceDataApi";
 
 interface EditProfileModalProps {
@@ -184,18 +184,17 @@ export default function EditProfileModal({
     .toUpperCase();
 
   return (
-    <AuraModal
+    <Dialog
       open={open}
       onClose={() => {
         dispatch(setInterfaceThemePreview(null));
       dispatch(setInterfaceModePreview(null));
         onClose();
       }}
-      title={<span>Edit Profile</span>}
-      size="lg"
-      fullScreenBelow="sm"
-      // overflowX clips off-canvas native inputs (MUI Switch) so phones never scroll sideways.
-      contentSx={{ p: 0, overflowX: "hidden", backgroundColor: "background.default", backgroundImage: "none" }}
+      title="Edit Profile"
+      width="lg"
+      // The form draws its own section padding and sticky save bar, edge to edge.
+      className="aura-dialog--flush aura-dialog--phone-full"
     >
         <EditProfileForm
           form={form}
@@ -211,6 +210,6 @@ export default function EditProfileModal({
           onModePreviewChange={(mode) => dispatch(setInterfaceModePreview(mode))}
           onThemePreviewChange={(theme) => dispatch(setInterfaceThemePreview(theme))}
         />
-    </AuraModal>
+    </Dialog>
   );
 }

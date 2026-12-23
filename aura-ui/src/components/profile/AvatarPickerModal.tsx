@@ -6,9 +6,7 @@ import TabList from "@mui/joy/TabList";
 import Tabs from "@mui/joy/Tabs";
 import Typography from "@mui/joy/Typography";
 import { useState } from "react";
-import { AuraModal } from "../ui/AuraModal";
-import { AuraButton as Button } from "../ui/AuraButton";
-import { AuraInput as TextField } from "../ui/AuraInput";
+import { Button, Dialog, TextField } from "@gemsforge/ui";
 
 interface AvatarPickerModalProps {
   open: boolean;
@@ -31,7 +29,7 @@ export function AvatarPickerModal({
   const [initials, setInitials] = useState(userInitials);
 
   return (
-    <AuraModal open={open} onClose={onClose} title="Select an Avatar" size="sm">
+    <Dialog open={open} onClose={onClose} title="Select an Avatar" width="sm">
       <Box sx={{ py: 1 }}>
         <Typography level="title-sm" gutterBottom>
           Pick a profile picture
@@ -67,12 +65,9 @@ export function AvatarPickerModal({
           <Box sx={{ textAlign: "center" }}>
             <TextField
               value={initials}
-              onChange={(e) =>
-                setInitials(e.target.value.toUpperCase().slice(0, 3))
-              }
+              onChange={(text) => setInitials(text.toUpperCase().slice(0, 3))}
               label="Initials"
               placeholder="AB"
-              sx={{ mb: 2 }}
             />
 
             <Box sx={{ mb: 2 }}>
@@ -89,7 +84,6 @@ export function AvatarPickerModal({
             </Box>
 
             <Button
-              variant="contained"
               disabled={!initials}
               onClick={() => {
                 onSelect(initials);
@@ -100,6 +94,6 @@ export function AvatarPickerModal({
           </Box>
         )}
       </Box>
-    </AuraModal>
+    </Dialog>
   );
 }

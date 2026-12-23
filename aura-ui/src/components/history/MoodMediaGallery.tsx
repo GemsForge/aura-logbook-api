@@ -1,11 +1,11 @@
-import AddPhotoAlternateOutlined from "@mui/icons-material/AddPhotoAlternateOutlined";
 import DeleteOutline from "@mui/icons-material/DeleteOutline";
 import Box from "@mui/joy/Box";
 import IconButton from "@mui/joy/IconButton";
 import Sheet from "@mui/joy/Sheet";
 import Typography from "@mui/joy/Typography";
 import { useCallback, useEffect, useState, type ChangeEvent } from "react";
-import { AuraButton } from "@/components/ui/AuraButton";
+import { Button } from "@gemsforge/ui";
+import { PhotoUploadButton } from "@/components/ui/PhotoUploadButton";
 import { MoodMediaApi, type MoodMediaAttachment } from "@/api/MoodMediaApi";
 import { prepareMoodPhoto } from "@/features/mood/utils/prepareMoodPhoto";
 
@@ -71,33 +71,15 @@ export default function MoodMediaGallery({ moodEntryId }: { moodEntryId: number 
   return (
     <Box component="section" aria-label="Private mood photos" sx={{ mt: 1 }}>
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, flexWrap: "wrap" }}>
-        
-        <AuraButton
-          variant="outlined"
-          size="small"
+        <Button
+          variant="outline"
           aria-expanded={expanded}
           onClick={() => setExpanded((current) => !current)}
         >
           {expanded ? "Done" : "Manage photos"}
-        </AuraButton>
+        </Button>
         {expanded && attachments.length < 10 && (
-          <AuraButton
-            component="label"
-            variant="outlined"
-            size="small"
-            disabled={busy}
-            startIcon={<AddPhotoAlternateOutlined />}
-          >
-            Add photo
-            <input
-              type="file"
-              accept="image/*,.heic,.heif"
-              aria-label="Choose a private photo"
-              onChange={handleUpload}
-              disabled={busy}
-              style={{ position: "absolute", width: 1, height: 1, padding: 0, margin: -1, overflow: "hidden", clip: "rect(0, 0, 0, 0)", whiteSpace: "nowrap", border: 0 }}
-            />
-          </AuraButton>
+          <PhotoUploadButton label="Add photo to this entry" disabled={busy} onChange={handleUpload}>Add photo</PhotoUploadButton>
         )}
       </Box>
       {/* Upload rules matter only while adding photos, so they show with the expanded gallery rather than on every card. */}

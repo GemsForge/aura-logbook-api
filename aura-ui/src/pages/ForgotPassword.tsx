@@ -1,12 +1,11 @@
 // Step 1 of account recovery (#329): request an emailed reset link.
 import { yupResolver } from "@hookform/resolvers/yup";
 import Box from "@mui/joy/Box";
-import CircularProgress from "@mui/joy/CircularProgress";
 import Link from "@mui/joy/Link";
 import Sheet from "@mui/joy/Sheet";
 import Typography from "@mui/joy/Typography";
-import { AuraButton as Button } from "@/components/ui/AuraButton";
-import { AuraInput as TextField } from "@/components/ui/AuraInput";
+import { Button } from "@gemsforge/ui";
+import { FormTextField } from "@/components/form/FormTextField";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { AuthApi } from "../api/AuthApi";
@@ -28,11 +27,13 @@ export default function ForgotPassword() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const confirmationRef = useRef<HTMLParagraphElement>(null);
-  const { register, handleSubmit, formState: { errors } } = useForm<ForgotPasswordFormData>({
+  const { control, handleSubmit } = useForm<ForgotPasswordFormData>({
     resolver: yupResolver(forgotPasswordSchema),
   });
 
   const onSubmit = async ({ email }: ForgotPasswordFormData) => {
+    // Enter in the only field can still submit while the button is pending.
+    if (loading) return;
     setLoading(true);
     setError(null);
     try {
@@ -69,13 +70,9 @@ export default function ForgotPassword() {
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} noValidate>
             <Typography level="body-sm" color="neutral">Enter your email and we'll send you a link to choose a new password.</Typography>
-            <TextField label="Email" type="email" fullWidth margin="normal" {...register("email")}
-              error={!!errors.email} helperText={errors.email?.message} />
+            <FormTextField control={control} name="email" label="Email" kind="email" />
             {error && <Typography role="alert" color="danger" level="body-sm">{error}</Typography>}
-            {/* Keep the disabled action named when its visible label becomes a spinner. */}
-            <Button type="submit" variant="contained" color="primary" fullWidth sx={{ mt: 2, minHeight: 48 }} disabled={loading} aria-label={loading ? "Sending reset link" : undefined}>
-              {loading ? <CircularProgress size="md" /> : "Send reset link"}
-            </Button>
+            <Button type="submit" size="lg" fullWidth loading={loading}>Send reset link</Button>
           </form>
         )}
         <Typography level="body-sm" sx={{ mt: 2 }}>

@@ -1,9 +1,9 @@
 import { getAuraJoyTheme, getAuraTheme } from "./index";
-import { getInterfaceThemeTokens, interfaceThemes, interfaceThemeTokens } from "./interfaceThemes";
+import { getInterfaceThemeTokens, interfaceThemes, interfaceThemePalettes } from "./interfaceThemes";
 
 describe("interface theme adapters", () => {
   it.each(interfaceThemes)("applies the %s token set to Material and Joy", (name) => {
-    const tokens = interfaceThemeTokens[name];
+    const tokens = interfaceThemePalettes[name].dark;
     const material = getAuraTheme("rose", 35, name, "dark");
     const joy = getAuraJoyTheme(name, undefined, undefined, "dark");
 

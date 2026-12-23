@@ -13,7 +13,7 @@ let latestMode = "";
 function Harness() {
   const form = useForm<EditProfileFormData>({ defaultValues: { weatherLocationMode: "Off", temperatureUnit: "F" } });
   latestMode = form.watch("weatherLocationMode");
-  return <WeatherLocationField control={form.control} setValue={form.setValue} errors={form.formState.errors} />;
+  return <WeatherLocationField control={form.control} setValue={form.setValue} />;
 }
 
 afterEach(() => vi.unstubAllGlobals());

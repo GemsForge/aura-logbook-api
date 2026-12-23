@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useState, type ReactNode } from
 import Alert from "@mui/joy/Alert";
 import IconButton from "@mui/joy/IconButton";
 import Snackbar from "@mui/joy/Snackbar";
+import { topLayerProps } from "@/components/ui/topLayer";
 
 type ToastSeverity = "success" | "info" | "warning" | "error";
 
@@ -36,6 +37,8 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
+      {/* Always mounted and marked, so a toast stays announced and dismissible while a library Dialog is open. */}
+      <div {...topLayerProps}>
       <Snackbar
         open={open}
         autoHideDuration={3000}
@@ -60,6 +63,7 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
           {message}
         </Alert>
       </Snackbar>
+      </div>
     </ToastContext.Provider>
   );
 };

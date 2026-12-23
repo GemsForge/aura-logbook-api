@@ -13,7 +13,7 @@ import LinearProgress from "@mui/joy/LinearProgress";
 import Modal from "@mui/joy/Modal";
 import EditOutlined from "@mui/icons-material/EditOutlined";
 import LogoutOutlined from "@mui/icons-material/LogoutOutlined";
-import { AuraButton as Button } from "@/components/ui/AuraButton";
+import { Button } from "@gemsforge/ui";
 import { useSelector, useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import type { RootState } from "../../store/store";
@@ -167,11 +167,11 @@ const NavBar = () => {
                     <LinearProgress determinate aria-label="Profile progress" value={profileCompletion} sx={{ "--LinearProgress-thickness": "8px", "--LinearProgress-radius": "4px", color: "var(--aura-accent)", backgroundColor: "var(--aura-wash)" }} />
                     <Typography level="body-xs" color="neutral" sx={{ mt: 1 }}>Complete your profile to make this space feel more like yours.</Typography>
                     <Stack gap={0.5} sx={{ mt: 2 }}>
-                      <Button variant="soft" color="neutral" startIcon={<EditOutlined />} onClick={() => { setAvatarAnchor(null); appDispatch(openProfileModal()); }} sx={{ justifyContent: "flex-start" }}>
+                      <Button variant="outline" tone="neutral" startIcon={<EditOutlined />} onClick={() => { setAvatarAnchor(null); appDispatch(openProfileModal()); }} style={{ justifyContent: "flex-start" }}>
                         Edit profile
                       </Button>
                       <Divider sx={{ my: 0.5 }} />
-                      <Button variant="plain" color="neutral" startIcon={<LogoutOutlined />} onClick={handleLogout} sx={{ justifyContent: "flex-start" }}>
+                      <Button variant="ghost" tone="neutral" startIcon={<LogoutOutlined />} onClick={handleLogout} style={{ justifyContent: "flex-start" }}>
                         Log out
                       </Button>
                     </Stack>

@@ -1,5 +1,6 @@
 import { DateTimePicker } from "@mui/x-date-pickers";
 import type { Dayjs } from "dayjs";
+import { topLayerProps } from "@/components/ui/topLayer";
 
 /** Compact, keyboard-editable occurrence control shared by the entry header and edit modal. */
 export function MoodDateTimeField({ value, onChange, disabled = false, error = false }: {
@@ -21,7 +22,7 @@ export function MoodDateTimeField({ value, onChange, disabled = false, error = f
       toolbar: { hidden: true },
       tabs: { hidden: true },
       actionBar: { actions: ["accept"], sx: { minHeight: 34, p: .5, "& .MuiButton-root": { minWidth: 44, py: .25, px: 1, fontSize: ".75rem" } } },
-      popper: { modifiers: [{ name: "preventOverflow", options: { padding: 8 } }] },
+      popper: { ...topLayerProps, modifiers: [{ name: "preventOverflow", options: { padding: 8 } }] },
       desktopPaper: { sx: { maxWidth: "calc(100vw - 16px)" } },
       mobilePaper: { sx: { maxWidth: "calc(100vw - 16px)" } },
       layout: { sx: {

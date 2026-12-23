@@ -1,13 +1,12 @@
 import type { RegisterRequest } from "@/features/auth/models";
 import { yupResolver } from "@hookform/resolvers/yup";
 import Box from "@mui/joy/Box";
-import CircularProgress from "@mui/joy/CircularProgress";
 import Link from "@mui/joy/Link";
 import Typography from "@mui/joy/Typography";
 import Sheet from "@mui/joy/Sheet";
-import { AuraButton as Button } from "@/components/ui/AuraButton";
-import { AuraInput as TextField } from "@/components/ui/AuraInput";
-import { PasswordField } from "@/components/ui/PasswordField";
+import { Button } from "@gemsforge/ui";
+import { FormTextField } from "@/components/form/FormTextField";
+import { PasswordField } from "@/components/form/PasswordField";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
@@ -27,14 +26,15 @@ export default function RegisterForm() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const {
-    register,
+    control,
     handleSubmit,
-    formState: { errors },
   } = useForm<RegisterFormValues>({
     resolver: yupResolver(registerSchema),
   });
 
   const onSubmit = async (data: RegisterFormValues) => {
+    // Enter in a field can still submit while the button is pending.
+    if (loading) return;
     const payload: RegisterRequest = {
       email: data.email,
       password: data.password,
@@ -113,35 +113,11 @@ export default function RegisterForm() {
             gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
             gap: 1.5,
           }}>
-          <TextField
-            label="Email"
-            autoComplete="email"
-            {...register("email")}
-            error={!!errors.email}
-            helperText={errors.email?.message}
-          />
-          <TextField
-            label="Display name"
-            autoComplete="nickname"
-            {...register("displayName")}
-            error={!!errors.displayName}
-            helperText={errors.displayName?.message}
-          />
-          <PasswordField
-            label="Password"
-            autoComplete="new-password"
-            {...register("password")}
-            error={!!errors.password}
-            helperText={errors.password?.message}
-          />
+          <FormTextField control={control} name="email" label="Email" kind="email" />
+          <FormTextField control={control} name="displayName" label="Display name" autoComplete="nickname" />
+          <PasswordField control={control} name="password" label="Password" autoComplete="new-password" />
 
-          <Button
-            type="submit"
-            variant="contained"
-            sx={{ gridColumn: "1 / -1", minHeight: 48, mt: 0.5 }}
-            disabled={loading}>
-            {loading ? <CircularProgress size="md" /> : "Create my space"}
-          </Button>
+          <Button type="submit" size="lg" loading={loading} style={{ gridColumn: "1 / -1" }}>Create my space</Button>
         </Box>
 
         <Typography level="body-sm" sx={{ mt: 1.5 }}>

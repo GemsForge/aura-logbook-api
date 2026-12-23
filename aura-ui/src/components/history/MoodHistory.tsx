@@ -7,7 +7,7 @@ import IconButton from "@mui/joy/IconButton";
 import FileDownloadOutlined from "@mui/icons-material/FileDownloadOutlined";
 import WbTwilightOutlined from "@mui/icons-material/WbTwilightOutlined";
 import AddOutlined from "@mui/icons-material/AddOutlined";
-import { AuraButton as Button } from "@/components/ui/AuraButton";
+import { Button } from "@gemsforge/ui";
 import dayjs, { type Dayjs } from "dayjs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MoodApi } from "../../api/MoodApi";
@@ -18,7 +18,7 @@ import { MoodCard } from "./MoodCard";
 import { downloadJournalExport } from "@/features/mood/utils/journalExport";
 import MoodCalendar from "./MoodCalendar";
 import { ThemeBanner } from "@/components/ui/ThemeBanner";
-import StatCard from "@/components/ui/StatCard";
+import { TintedStat } from "@/components/ui/TintedStat";
 import { liveliestTime } from "@/features/insights/insightMetrics";
 import { computeCheckInStreak } from "@/features/mood/moodPatternSummary";
 import { tapTarget44 } from "@/components/ui/tapTarget";
@@ -184,18 +184,18 @@ export default function MoodHistoryPage() {
       </ThemeBanner>
 
       {loading && <Typography role="status" level="body-sm" sx={{ mb: 1.5 }}>Gathering your reflections…</Typography>}
-      {failed && <Box role="alert" className="aura-panel" sx={{ p: 2, mb: 2 }}><Typography color="danger">We couldn’t load your reflections.</Typography><Button onClick={() => fetchLogs()}>Try again</Button></Box>}
-      {!loading && !failed && !logs.length && !visiblePathwayReflections.length && <Box className="aura-panel" sx={{ p: 3, textAlign: "center", mb: 2 }}><Typography level="h2">Every story starts somewhere.</Typography><Typography level="body-md" color="neutral" sx={{ my: 1 }}>Your saved reflections will find their home here.</Typography><Button component="a" href="/log-mood" variant="solid">Write your first reflection</Button></Box>}
+      {failed && <Box role="alert" className="aura-panel" sx={{ p: 2, mb: 2 }}><Typography color="danger">We couldn’t load your reflections.</Typography><Button variant="ghost" onClick={() => fetchLogs()}>Try again</Button></Box>}
+      {!loading && !failed && !logs.length && !visiblePathwayReflections.length && <Box className="aura-panel" sx={{ p: 3, textAlign: "center", mb: 2 }}><Typography level="h2">Every story starts somewhere.</Typography><Typography level="body-md" color="neutral" sx={{ my: 1 }}>Your saved reflections will find their home here.</Typography><Button href="/log-mood">Write your first reflection</Button></Box>}
 
       {!loading && !failed && (logs.length > 0 || visiblePathwayReflections.length > 0) && (
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 1.05fr) minmax(0, 1fr)" }, gap: 2, alignItems: "start", mb: 2 }}>
           <Box sx={{ display: "grid", gap: 1.5, minWidth: 0, "& .signed-in-calendar": { mb: 0 } }}>
                         {/* Stat cards are plain content, not labeled regions, so they add no landmarks (WCAG 1.3.1). */}
             <Box sx={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", gap: 1 }}>
-              <StatCard label={`Top mood · ${visibleMonth.format("MMMM")}`} value={topMood?.mood ?? "—"} tone={topMood ? topMoodSurface : undefined}
-                caption={topMood ? `${topMood.count} of ${topMood.totalDays} days` : "No check-ins this month"} />
-              <StatCard label="Streak" value={`${streak} ${streak === 1 ? "day" : "days"}`}
-                adornment={<Box aria-hidden="true" sx={{ display: "flex", gap: .375 }}>{Array.from({ length: Math.min(streak, 7) }, (_, index) => <Box key={index} component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: topMoodColor }} />)}</Box>} />
+              <TintedStat label={`Top mood · ${visibleMonth.format("MMMM")}`} value={topMood?.mood ?? "—"} tint={topMood ? topMoodSurface : undefined}
+                note={topMood ? `${topMood.count} of ${topMood.totalDays} days` : "No check-ins this month"} />
+              <TintedStat label="Streak" value={`${streak} ${streak === 1 ? "day" : "days"}`}
+                note={<Box aria-hidden="true" sx={{ display: "flex", gap: .375 }}>{Array.from({ length: Math.min(streak, 7) }, (_, index) => <Box key={index} component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: topMoodColor }} />)}</Box>} />
             </Box>
             <MoodCalendar entries={logs} pathwayEntries={visiblePathwayReflections} selectedDate={activeDate} onSelectDate={setSelectedDate} onMonthChange={onMonthChange} filter={filter} />
           </Box>
@@ -211,7 +211,7 @@ export default function MoodHistoryPage() {
                 </Typography>
                 {(dayEntries.length > 0 || dayPathwayReflections.length > 0) && <Typography level="body-xs" color="neutral">{filter === "pathway" ? `${dayPathwayReflections.length} ${dayPathwayReflections.length === 1 ? "pathway reflection" : "pathway reflections"}` : filter === "check-ins" ? `${dayEntries.length} ${dayEntries.length === 1 ? "check-in" : "check-ins"}` : `${dayEntries.length} ${dayEntries.length === 1 ? "check-in" : "check-ins"}${dayPathwayReflections.length > 0 ? ` · ${dayPathwayReflections.length} ${dayPathwayReflections.length === 1 ? "pathway reflection" : "pathway reflections"}` : ""}`}</Typography>}
               </Box>
-              <SegmentedToggle label="Reflections filter" value={filter} onChange={chooseFilter} size="sm" options={[{ value: "all", label: "All" }, { value: "check-ins", label: "Check-ins" }, { value: "pathway", label: "Pathway reflections" }]} />
+              <SegmentedToggle label="Reflections filter" value={filter} onChange={chooseFilter} options={[{ value: "all", label: "All" }, { value: "check-ins", label: "Check-ins" }, { value: "pathway", label: "Pathway reflections" }]} />
               <IconButton component="a" href="/log-mood" size="sm" variant="outlined" aria-label="Add a reflection" title="Add a reflection" sx={{ ...tapTarget44, borderRadius: "50%", flexShrink: 0 }}><AddOutlined fontSize="small" /></IconButton>
             </Box>
             <Box component="label" sx={{ display: "flex", alignItems: "center", gap: 1, fontSize: "var(--joy-fontSize-sm)" }}>
@@ -230,7 +230,7 @@ export default function MoodHistoryPage() {
 
       {entryToEdit && <MoodUpdateModal entry={entryToEdit} onClose={() => setEntryToEdit(null)} onSuccess={fetchLogs} />}
       {entryToDelete && <DeleteConfirmDialog entry={entryToDelete} onClose={() => setEntryToDelete(null)} onConfirm={handleDelete} />}
-      {pathwayToDelete && <Box role="alertdialog" aria-modal="true" aria-labelledby="delete-pathway-title" className="aura-panel" sx={{ position: "fixed", inset: 0, zIndex: 1500, display: "grid", placeContent: "center", bgcolor: "rgba(0,0,0,.45)", p: 2 }}><Sheet sx={{ p: 3, maxWidth: 400 }}><Typography id="delete-pathway-title" level="h2">Delete this pathway reflection?</Typography><Typography level="body-sm" sx={{ mt: 1 }}>This action cannot be undone.</Typography><Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1, mt: 2 }}><Button variant="plain" onClick={() => setPathwayToDelete(null)}>Keep</Button><Button color="danger" onClick={() => void deletePathway()}>Delete</Button></Box></Sheet></Box>}
+      {pathwayToDelete && <Box role="alertdialog" aria-modal="true" aria-labelledby="delete-pathway-title" className="aura-panel" sx={{ position: "fixed", inset: 0, zIndex: 1500, display: "grid", placeContent: "center", bgcolor: "rgba(0,0,0,.45)", p: 2 }}><Sheet sx={{ p: 3, maxWidth: 400 }}><Typography id="delete-pathway-title" level="h2">Delete this pathway reflection?</Typography><Typography level="body-sm" sx={{ mt: 1 }}>This action cannot be undone.</Typography><Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1, mt: 2 }}><Button variant="ghost" onClick={() => setPathwayToDelete(null)}>Keep</Button><Button variant="ghost" tone="danger" onClick={() => void deletePathway()}>Delete</Button></Box></Sheet></Box>}
     </Box>
   );
 }
