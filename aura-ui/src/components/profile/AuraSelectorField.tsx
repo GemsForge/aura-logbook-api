@@ -1,10 +1,8 @@
 // src/components/profile/AuraSelector.tsx
 import React from "react";
-import {
-  Box,
-  Typography,
-  Slider,
-} from "@mui/material";
+import Box from "@mui/joy/Box";
+import Slider from "@mui/joy/Slider";
+import Typography from "@mui/joy/Typography";
 import FormControl from "@mui/joy/FormControl";
 import FormLabel from "@mui/joy/FormLabel";
 import Option from "@mui/joy/Option";
@@ -33,7 +31,7 @@ export const AuraSelector: React.FC<AuraSelectorProps> = ({
   const previewColor = getAuraColorPreview(colorKey, intensity, colorOptions);
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-      {!data ? <Typography role="alert" color="error">Aura colors are unavailable.</Typography> : null}
+      {!data ? <Typography role="alert" color="danger">Aura colors are unavailable.</Typography> : null}
       {/* Color picker + swatch */}
       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
         <Box
@@ -43,7 +41,7 @@ export const AuraSelector: React.FC<AuraSelectorProps> = ({
             borderRadius: "50%",
             bgcolor: previewColor,
             border: "1px solid",
-            borderColor: "grey.400",
+            borderColor: "neutral.outlinedBorder",
           }}
         />
         <FormControl sx={{ width: "100%" }}>
@@ -93,7 +91,7 @@ export const AuraSelector: React.FC<AuraSelectorProps> = ({
         control={control}
         render={({ field }) => (
           <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-            <Typography gutterBottom>Intensity ({field.value})</Typography>
+            <Typography gutterBottom textColor="text.primary">Intensity ({field.value})</Typography>
             <Slider
               aria-label="Aura intensity"
               min={0}
@@ -104,8 +102,8 @@ export const AuraSelector: React.FC<AuraSelectorProps> = ({
               onBlur={field.onBlur}
               valueLabelDisplay="auto"
               sx={{
-                "& .MuiSlider-thumb": { color: previewColor },
-                "& .MuiSlider-track": { color: previewColor },
+                "--Slider-thumbBackground": previewColor,
+                "--Slider-trackBackground": previewColor,
               }}
             />
           </Box>

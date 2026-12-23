@@ -1,16 +1,14 @@
 import { useState, type ReactNode } from "react";
-import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
-  Box,
-  Tab,
-  Tabs,
-  Typography,
-  useMediaQuery,
-} from "@mui/material";
-import { useTheme } from "@mui/material/styles";
+import Accordion from "@mui/joy/Accordion";
+import AccordionDetails from "@mui/joy/AccordionDetails";
+import AccordionSummary from "@mui/joy/AccordionSummary";
+import Box from "@mui/joy/Box";
+import Tab from "@mui/joy/Tab";
+import TabList from "@mui/joy/TabList";
+import Tabs from "@mui/joy/Tabs";
+import Typography from "@mui/joy/Typography";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import { useIsDesktop } from "@/hooks/useIsDesktop";
 
 /** One group of Edit Profile fields. `id` is stable and used for error routing. */
 export interface ProfileSection {
@@ -36,8 +34,7 @@ interface ProfileSectionsProps {
  * interface theme border token so chrome follows the theme, never the aura reveal tint.
  */
 export function ProfileSections({ sections, defaultExpanded, reveal, navHeader }: ProfileSectionsProps) {
-  const theme = useTheme();
-  const isPhone = useMediaQuery(theme.breakpoints.down("md"));
+  const isDesktop = useIsDesktop();
   const [expanded, setExpanded] = useState<string[]>(defaultExpanded);
   const [active, setActive] = useState(sections[0]?.id ?? "");
   const [seenNonce, setSeenNonce] = useState(0);
@@ -49,7 +46,7 @@ export function ProfileSections({ sections, defaultExpanded, reveal, navHeader }
     if (!expanded.includes(reveal.id)) setExpanded([...expanded, reveal.id]);
   }
 
-  if (isPhone) {
+  if (!isDesktop) {
     return (
       <Box sx={{ minWidth: 0 }}>
         {sections.map((section) => {
@@ -57,16 +54,13 @@ export function ProfileSections({ sections, defaultExpanded, reveal, navHeader }
           return (
             <Accordion
               key={section.id}
-              disableGutters
-              elevation={0}
               expanded={open}
               onChange={() => setExpanded(open ? expanded.filter((id) => id !== section.id) : [...expanded, section.id])}
-              slotProps={{ transition: { unmountOnExit: false } }}
-              sx={{ bgcolor: "transparent", borderTop: "1px solid var(--al-theme-border)", "&::before": { display: "none" } }}>
-              <AccordionSummary expandIcon={<ExpandMoreIcon />} id={`profile-${section.id}-header`} aria-controls={`profile-${section.id}-panel`}>
-                <Typography variant="subtitle2" component="h3" sx={{ fontWeight: 700 }}>{section.title}</Typography>
+              sx={{ listStyle: "none", px: 2, borderTop: "1px solid var(--al-theme-border)" }}>
+              <AccordionSummary component="h3" sx={{ m: 0 }} indicator={<ExpandMoreIcon />} slotProps={{ button: { sx: { minHeight: 48, fontSize: "sm", fontWeight: 700 } } }}>
+                {section.title}
               </AccordionSummary>
-              <AccordionDetails id={`profile-${section.id}-panel`} sx={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+              <AccordionDetails slotProps={{ content: { sx: { gap: 2, minWidth: 0, pb: 2 } } }}>
                 {section.content}
               </AccordionDetails>
             </Accordion>
@@ -83,12 +77,13 @@ export function ProfileSections({ sections, defaultExpanded, reveal, navHeader }
         <Tabs
           orientation="vertical"
           value={active}
-          onChange={(_, id: string) => setActive(id)}
-          aria-label="Profile sections"
-          sx={{ "& .MuiTab-root": { alignItems: "flex-start", textTransform: "none", minHeight: 40, px: 1.5 } }}>
+          onChange={(_, id) => setActive(id as string)}
+          sx={{ bgcolor: "transparent" }}>
+          <TabList aria-label="Profile sections" disableUnderline>
           {sections.map((section) => (
-            <Tab key={section.id} value={section.id} label={section.title} id={`profile-${section.id}-tab`} aria-controls={`profile-${section.id}-panel`} />
+            <Tab key={section.id} value={section.id} indicatorPlacement="right" id={`profile-${section.id}-tab`} aria-controls={`profile-${section.id}-panel`} sx={{ minHeight: 40, px: 1.5, fontSize: "sm", fontWeight: 600, whiteSpace: "nowrap", color: "text.secondary", "&[aria-selected=true]": { color: "var(--al-theme-primary)", "&::after": { bgcolor: "var(--al-theme-primary)" } } }}>{section.title}</Tab>
           ))}
+          </TabList>
         </Tabs>
       </Box>
       {sections.map((section) => (
@@ -99,7 +94,7 @@ export function ProfileSections({ sections, defaultExpanded, reveal, navHeader }
           aria-labelledby={`profile-${section.id}-tab`}
           hidden={active !== section.id}
           sx={{ p: 3, minWidth: 0, flexDirection: "column", gap: 2, display: active === section.id ? "flex" : "none" }}>
-          <Typography variant="subtitle1" component="h3" sx={{ fontWeight: 700 }}>{section.title}</Typography>
+          <Typography level="title-md" component="h3" sx={{ fontWeight: 700 }}>{section.title}</Typography>
           {section.content}
         </Box>
       ))}

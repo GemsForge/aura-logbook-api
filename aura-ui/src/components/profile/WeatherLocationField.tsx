@@ -1,13 +1,9 @@
 import { useState } from "react";
-import {
-  Box,
-  FormControl,
-  FormControlLabel,
-  FormLabel,
-  Radio,
-  RadioGroup,
-  Typography,
-} from "@mui/material";
+import Box from "@mui/joy/Box";
+import FormLabel from "@mui/joy/FormLabel";
+import Radio from "@mui/joy/Radio";
+import RadioGroup from "@mui/joy/RadioGroup";
+import Typography from "@mui/joy/Typography";
 import { Controller, type Control, type FieldErrors, type UseFormSetValue, useWatch } from "react-hook-form";
 import { AuraButton as Button } from "@/components/ui/AuraButton";
 import { AuraInput as TextField } from "@/components/ui/AuraInput";
@@ -58,9 +54,9 @@ export function WeatherLocationField({ control, setValue, errors }: WeatherLocat
   };
 
   return (
-    <FormControl component="fieldset" fullWidth>
+    <Box component="fieldset" sx={{ border: 0, m: 0, p: 0, minWidth: 0, width: "100%" }}>
       <FormLabel component="legend" id="weather-location-label">Weather location</FormLabel>
-      <Typography variant="body2" sx={{ color: "text.secondary", mb: 0.5 }}>
+      <Typography level="body-sm" textColor="text.secondary" sx={{ mb: 0.5 }}>
         Used only for the weather on Today. Off unless you choose a place.
       </Typography>
       <RadioGroup
@@ -68,16 +64,16 @@ export function WeatherLocationField({ control, setValue, errors }: WeatherLocat
         name="weatherLocationMode"
         value={deviceStatus === "asking" ? "Device" : mode}
         onChange={(event) => chooseMode(event.target.value as WeatherLocationMode)}
-        sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, columnGap: 2 }}>
-        <FormControlLabel value="Off" control={<Radio size="small" />} label="Off" />
-        <FormControlLabel value="City" control={<Radio size="small" />} label="A city I type" />
-        <FormControlLabel value="Device" control={<Radio size="small" />} label="This device’s location" />
+        sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, columnGap: 2, rowGap: 1, my: 1, "--RadioGroup-gap": "0px" }}>
+        <Radio size="sm" value="Off" label="Off" />
+        <Radio size="sm" value="City" label="A city I type" />
+        <Radio size="sm" value="Device" label="This device’s location" />
       </RadioGroup>
 
-      {deviceStatus === "asking" && <Typography role="status" variant="body2" sx={{ mt: 0.5 }}>Asking your browser for permission…</Typography>}
+      {deviceStatus === "asking" && <Typography role="status" level="body-sm" sx={{ mt: 0.5 }}>Asking your browser for permission…</Typography>}
       {deviceMessage && (
         <Box role={deviceStatus === "failed" ? "alert" : "status"} sx={{ mt: 0.5, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
-          <Typography variant="body2" sx={{ color: deviceStatus === "failed" ? "error.main" : "text.secondary" }}>{deviceMessage}</Typography>
+          <Typography level="body-sm" sx={{ color: deviceStatus === "failed" ? "danger.plainColor" : "text.secondary" }}>{deviceMessage}</Typography>
           {deviceStatus === "failed" && (
             <Button variant="outlined" size="small" onClick={() => chooseMode("City")}>Type a city instead</Button>
           )}
@@ -102,11 +98,11 @@ export function WeatherLocationField({ control, setValue, errors }: WeatherLocat
       )}
 
       <Controller name="temperatureUnit" control={control} render={({ field }) => (
-        <RadioGroup row aria-label="Temperature unit" name="temperatureUnit" value={field.value} onChange={(event) => field.onChange(event.target.value)} sx={{ mt: 0.5 }}>
-          <FormControlLabel value="F" control={<Radio size="small" />} label="°F" />
-          <FormControlLabel value="C" control={<Radio size="small" />} label="°C" />
+        <RadioGroup orientation="horizontal" aria-label="Temperature unit" name="temperatureUnit" value={field.value} onChange={(event) => field.onChange(event.target.value)} sx={{ mt: 1.5 }}>
+          <Radio size="sm" value="F" label="°F" />
+          <Radio size="sm" value="C" label="°C" />
         </RadioGroup>
       )} />
-    </FormControl>
+    </Box>
   );
 }

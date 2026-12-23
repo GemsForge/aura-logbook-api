@@ -1,7 +1,5 @@
 import type { MoodEntry } from "@/features/mood/models/schema";
-import {
-  Typography,
-} from "@mui/material";
+import Typography from "@mui/joy/Typography";
 import { AuraModal } from "./ui/AuraModal";
 import { AuraButton as Button } from "./ui/AuraButton";
 
@@ -30,7 +28,7 @@ export default function DeleteConfirmDialog({
           </Button>
         </>
       }>
-        <Typography>
+        <Typography textColor="text.primary">
           Are you sure you want to delete this mood entry? This action cannot be
           undone.
         </Typography>

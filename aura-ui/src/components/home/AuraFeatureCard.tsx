@@ -1,4 +1,5 @@
-import { Box, Typography } from "@mui/material";
+import Box from "@mui/joy/Box";
+import Typography from "@mui/joy/Typography";
 import { auraFeatures } from "./AuraFeatures";
 
 /** Presents three plain-language product ideas without adding more card chrome. */
@@ -18,10 +19,10 @@ export default function AuraFeatureCards() {
             borderTop: { xs: "1px solid var(--al-theme-border)", md: 0 },
             borderLeft: { md: index > 0 ? "1px solid var(--al-theme-border)" : 0 },
           }}>
-          <Typography component="h2" variant="h5" gutterBottom sx={{ fontSize: "clamp(1.25rem, 1.1rem + .5vw, 1.5rem)", fontWeight: 550 }}>
+          <Typography component="h2" level="h4" gutterBottom sx={{ fontSize: "clamp(1.25rem, 1.1rem + .5vw, 1.5rem)", fontWeight: 550 }}>
             {title}
           </Typography>
-          <Typography variant="body1" color="text.secondary">{description}</Typography>
+          <Typography level="body-md" textColor="text.secondary">{description}</Typography>
         </Box>
       ))}
     </Box>
