@@ -1,4 +1,4 @@
-import GlobalStyles from "@mui/material/GlobalStyles";
+import GlobalStyles from "@mui/joy/GlobalStyles";
 import { useGetCurrentAuraQuery } from "@/store/auraApi";
 import { breathSeconds, deriveAuraTokens } from "@/theme/auraTokens";
 import { getInterfaceThemeTokens, type InterfaceTheme, type InterfaceMode } from "@/theme/interfaceThemes";

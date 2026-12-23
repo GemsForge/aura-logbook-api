@@ -1,7 +1,8 @@
 import { useAppSelector } from "@/store/hooks";
 import { selectInterfaceTheme, selectInterfaceMode } from "@/store/slices/uiSlice";
 import { getInterfaceThemeBanner } from "@/theme/interfaceThemes";
-import { Box, Typography } from "@mui/material";
+import Box from "@mui/joy/Box";
+import Typography from "@mui/joy/Typography";
 import type { ReactNode } from "react";
 
 interface ThemeBannerProps {
@@ -41,9 +42,9 @@ export function ThemeBanner({ title, description, illustration, children, art }:
         py: { xs: 1.5, sm: 2 },
         border: "1px solid",
         borderColor: "divider",
-        borderRadius: { xs: 2.5, md: 3 },
+        borderRadius: { xs: "25px", md: "30px" },
         color: "text.primary",
-        backgroundColor: "background.paper",
+        backgroundColor: "background.surface",
         "&::before": {
           content: '""',
           position: "absolute",
@@ -70,18 +71,18 @@ export function ThemeBanner({ title, description, illustration, children, art }:
         sx={{ position: "absolute", inset: 0, width: "100%", height: "100%", zIndex: 0, objectFit: "cover", objectPosition: "center 54%", pointerEvents: "none" }}
       />
       <Box sx={{ position: "relative", zIndex: 2, maxWidth: 680 }}>
-        <Typography component="h1" variant="h3" sx={{ fontSize: { xs: "1.45rem", sm: "1.75rem" }, fontWeight: 650, lineHeight: 1.15 }}>
+        <Typography component="h1" level="h3" sx={{ fontSize: { xs: "1.45rem", sm: "1.75rem" }, fontWeight: 650, lineHeight: 1.15 }}>
           {title}
         </Typography>
         {children ? (
           <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: 1.25, rowGap: 0.5, mt: 0.5 }}>
-            <Typography component="p" color="text.secondary" variant="body2" sx={{ maxWidth: 600, lineHeight: 1.45 }}>
+            <Typography component="p" textColor="text.secondary" level="body-sm" sx={{ maxWidth: 600, lineHeight: 1.45 }}>
               {description}
             </Typography>
             <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>{children}</Box>
           </Box>
         ) : (
-          <Typography component="p" color="text.secondary" variant="body2" sx={{ mt: .5, maxWidth: 600, lineHeight: 1.45 }}>
+          <Typography component="p" textColor="text.secondary" level="body-sm" sx={{ mt: .5, maxWidth: 600, lineHeight: 1.45 }}>
             {description}
           </Typography>
         )}

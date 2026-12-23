@@ -1,12 +1,10 @@
 import type { GraphicAsset } from "@/store/referenceDataApi";
-import {
-    Box,
-    Grid,
-    Avatar as MuiAvatar,
-    Tab,
-    Tabs,
-    Typography,
-} from "@mui/material";
+import Avatar from "@mui/joy/Avatar";
+import Box from "@mui/joy/Box";
+import Tab from "@mui/joy/Tab";
+import TabList from "@mui/joy/TabList";
+import Tabs from "@mui/joy/Tabs";
+import Typography from "@mui/joy/Typography";
 import { useState } from "react";
 import { AuraModal } from "../ui/AuraModal";
 import { AuraButton as Button } from "../ui/AuraButton";
@@ -35,24 +33,25 @@ export function AvatarPickerModal({
   return (
     <AuraModal open={open} onClose={onClose} title="Select an Avatar" size="sm">
       <Box sx={{ py: 1 }}>
-        <Typography variant="subtitle2" gutterBottom>
+        <Typography level="title-sm" gutterBottom>
           Pick a profile picture
         </Typography>
 
         <Tabs
           value={tab}
-          onChange={(_, value) => setTab(value)}
-          centered
-          sx={{ mb: 2 }}>
-          <Tab label="Image" value="image" />
-          <Tab label="Initials" value="initials" />
+          onChange={(_, value) => setTab(value as "image" | "initials")}
+          sx={{ mb: 2, bgcolor: "transparent" }}>
+          <TabList sx={{ justifyContent: "center" }}>
+            <Tab value="image">Image</Tab>
+            <Tab value="initials">Initials</Tab>
+          </TabList>
         </Tabs>
 
         {tab === "image" ? (
-          <Grid container spacing={2}>
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
             {avatars.map((img) => (
-              <Grid sx={{ xs: 3 }} key={img.key}>
-                <MuiAvatar
+              <Box key={img.key}>
+                <Avatar
                   src={img.path}
                   alt={img.alternativeText || img.displayName}
                   sx={{ width: 60, height: 60, cursor: "pointer" }}
@@ -61,9 +60,9 @@ export function AvatarPickerModal({
                     onClose();
                   }}
                 />
-              </Grid>
+              </Box>
             ))}
-          </Grid>
+          </Box>
         ) : (
           <Box sx={{ textAlign: "center" }}>
             <TextField
@@ -77,15 +76,16 @@ export function AvatarPickerModal({
             />
 
             <Box sx={{ mb: 2 }}>
-              <MuiAvatar
+              <Avatar
                 sx={{
+                  color: "background.body",
                   bgcolor: auraBg,
                   width: 72,
                   height: 72,
                   mx: "auto",
                 }}>
                 {initials}
-              </MuiAvatar>
+              </Avatar>
             </Box>
 
             <Button

@@ -45,7 +45,7 @@ describe("BreathingTimer", () => {
 
   it("offers an even 3/3 cadence", () => {
     renderWithProviders(<BreathingTimer />);
-    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Breathing cadence" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Breathing cadence" }));
     fireEvent.click(screen.getByRole("option", { name: "3 in · 3 out" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Start breathing" }));

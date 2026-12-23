@@ -45,6 +45,11 @@ const baseUser = {
 
 describe("EditProfileModal", () => {
   beforeEach(() => {
+    // These tests use the desktop layout, where sections are tabs instead of accordions.
+    vi.mocked(window.matchMedia).mockImplementation((query) => ({
+      matches: query === "(min-width: 900px)", media: query, onchange: null,
+      addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn(),
+    }));
     mockGetCurrentUser.mockReset();
     mockUpdateUser.mockReset();
     mockUnwrap.mockReset();

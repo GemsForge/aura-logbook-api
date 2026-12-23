@@ -7,7 +7,10 @@ import { store } from "./store/store";
 import { RouterProvider } from "react-router-dom";
 import { router } from "./router";
 
-import { Box, Button, CircularProgress, CssBaseline } from "@mui/material";
+import { CssBaseline } from "@mui/material";
+import Box from "@mui/joy/Box";
+import Button from "@mui/joy/Button";
+import CircularProgress from "@mui/joy/CircularProgress";
 import { ThemeProvider, THEME_ID as MATERIAL_THEME_ID } from "@mui/material/styles";
 import { CssVarsProvider as JoyCssVarsProvider, useColorScheme } from "@mui/joy/styles";
 import {
@@ -37,7 +40,7 @@ const AuraDevConsole = developerToolbarEnabled
   ? lazy(() => import("./components/dev/AuraDevConsole").then(module => ({ default: module.AuraDevConsole })))
   : null;
 
-/** Redux keeps both UI libraries aligned; Joy’s render cache never overrides the account preference. */
+/** Joy draws the app; Material supplies only the page baseline, the date pickers and AuraModal. Redux keeps both aligned; Joy’s render cache never overrides the account preference. */
 function ModeBridge({ mode, children }: { mode: InterfaceMode; children: ReactNode }) {
   const { setMode } = useColorScheme();
   useLayoutEffect(() => { setMode(mode); }, [mode, setMode]);
@@ -83,7 +86,7 @@ function ThemedApp() {
     return (
       <Box role="alert" sx={{ maxWidth: 560, mx: "auto", mt: 8, p: 3, textAlign: "center" }}>
         Aura Logbook could not load its current definitions. Please retry.
-        <Button onClick={() => void refetch()} sx={{ display: "block", mx: "auto", mt: 2 }}>Retry</Button>
+        <Button variant="plain" onClick={() => void refetch()} sx={{ display: "block", mx: "auto", mt: 2 }}>Retry</Button>
       </Box>
     );
   }

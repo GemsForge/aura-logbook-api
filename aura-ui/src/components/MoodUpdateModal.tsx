@@ -1,4 +1,4 @@
-import { CircularProgress } from "@mui/material";
+import CircularProgress from "@mui/joy/CircularProgress";
 import { AuraButton as Button } from "@/components/ui/AuraButton";
 import { useRef, useState } from "react";
 import MoodEntryFormFields from "./MoodEntryFormFields";
@@ -118,7 +118,7 @@ export default function MoodUpdateModal({
             disabled={loading}
             type="button"
           >
-            {loading ? <CircularProgress size={16} /> : entrySaved ? "Retry failed photos" : saveLabel}
+            {loading ? <CircularProgress size="sm" sx={{ "--CircularProgress-size": "16px" }} /> : entrySaved ? "Retry failed photos" : saveLabel}
           </Button>
         </>
       }
