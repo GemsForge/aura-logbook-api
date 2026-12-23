@@ -7,9 +7,8 @@ import Tab from "@mui/joy/Tab";
 import TabList from "@mui/joy/TabList";
 import Tabs from "@mui/joy/Tabs";
 import Typography from "@mui/joy/Typography";
-import { useTheme } from "@mui/joy/styles";
-import { useMediaQuery } from "@mui/system";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import { useIsDesktop } from "@/hooks/useIsDesktop";
 
 /** One group of Edit Profile fields. `id` is stable and used for error routing. */
 export interface ProfileSection {
@@ -35,8 +34,7 @@ interface ProfileSectionsProps {
  * interface theme border token so chrome follows the theme, never the aura reveal tint.
  */
 export function ProfileSections({ sections, defaultExpanded, reveal, navHeader }: ProfileSectionsProps) {
-  const theme = useTheme();
-  const isPhone = useMediaQuery(theme.breakpoints.down("md"));
+  const isDesktop = useIsDesktop();
   const [expanded, setExpanded] = useState<string[]>(defaultExpanded);
   const [active, setActive] = useState(sections[0]?.id ?? "");
   const [seenNonce, setSeenNonce] = useState(0);
@@ -48,7 +46,7 @@ export function ProfileSections({ sections, defaultExpanded, reveal, navHeader }
     if (!expanded.includes(reveal.id)) setExpanded([...expanded, reveal.id]);
   }
 
-  if (isPhone) {
+  if (!isDesktop) {
     return (
       <Box sx={{ minWidth: 0 }}>
         {sections.map((section) => {

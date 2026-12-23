@@ -6,6 +6,7 @@ import Sheet from "@mui/joy/Sheet";
 import Typography from "@mui/joy/Typography";
 import dayjs, { type Dayjs } from "dayjs";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useIsDesktop } from "@/hooks/useIsDesktop";
 import type { MoodEntry } from "@/features/mood/models/schema";
 import type { PathwayActivity } from "@/features/pathways/pathwayActivityApi";
 import type { MoodType } from "@/features/mood/models/schema/MoodType";
@@ -24,19 +25,6 @@ const VIEW_STORAGE_KEY = "aura.reflections.calendarView";
 /** Reads the stored choice; defaults to the compact week row, and survives blocked storage. */
 function readStoredView(): CalendarView {
   try { return localStorage.getItem(VIEW_STORAGE_KEY) === "month" ? "month" : "week"; } catch { return "week"; }
-}
-/** True at the md breakpoint and up, where the calendar sits beside the journal and always shows the month. */
-function useIsDesktop() {
-  const query = "(min-width: 900px)";
-  const [matches, setMatches] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.(query).matches);
-  useEffect(() => {
-    const media = window.matchMedia?.(query);
-    if (!media) return;
-    const update = () => setMatches(media.matches);
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
-  return matches;
 }
 const visuallyHidden = { position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" } as const;
 /** Outlined round arrows drawn in theme ink so they keep contrast on dark surfaces. */
@@ -98,6 +86,7 @@ export default function MoodCalendar({
   const today = dayjs().startOf("day");
   const [visibleMonth, setVisibleMonth] = useState(() => dayjs().startOf("month"));
   const [weekStart, setWeekStart] = useState(() => dayjs().startOf("week"));
+  // From md up the calendar sits beside the journal and always shows the month.
   const isDesktop = useIsDesktop();
   const gridRef = useRef<HTMLTableElement>(null);
   const [preferredView, setPreferredView] = useState<CalendarView>(readStoredView);
