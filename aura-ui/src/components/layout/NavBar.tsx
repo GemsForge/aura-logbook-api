@@ -8,9 +8,9 @@ import Sheet from "@mui/joy/Sheet";
 import Typography from "@mui/joy/Typography";
 import Stack from "@mui/joy/Stack";
 import Divider from "@mui/joy/Divider";
-import Avatar from "@mui/material/Avatar";
-import LinearProgress from "@mui/material/LinearProgress";
-import Popover from "@mui/material/Popover";
+import Avatar from "@mui/joy/Avatar";
+import LinearProgress from "@mui/joy/LinearProgress";
+import Modal from "@mui/joy/Modal";
 import EditOutlined from "@mui/icons-material/EditOutlined";
 import LogoutOutlined from "@mui/icons-material/LogoutOutlined";
 import { AuraButton as Button } from "@/components/ui/AuraButton";
@@ -108,34 +108,38 @@ const NavBar = () => {
           {isAuthenticated && (
             <>
               <IconButton aria-label="Open profile menu" onClick={handleAvatarClick} sx={{ ml: 1, p: 0.5 }}>
-                {/* primary.main/contrastText are themed tokens; MUI has no primary.400, which fell back to grey. */}
+                {/* The solid pair is themed, so initials stay readable in every interface theme. */}
                 <Avatar
                   alt={user?.displayName ?? "Your profile"}
                   src={avatarIsImage ? avatarValue : undefined}
-                  sx={{ width: 36, height: 36, bgcolor: "primary.main", color: "primary.contrastText", fontSize: "0.9rem" }}
+                  sx={{ width: 36, height: 36, bgcolor: "primary.solidBg", color: "primary.solidColor", fontSize: "0.9rem" }}
                 >
                   {!avatarIsImage && (avatarValue || user?.displayName?.slice(0, 1) || "A")}
                 </Avatar>
               </IconButton>
-              <Popover
+              {/* A see-through modal: focus stays in the account summary, and Escape or a click outside closes it. */}
+              <Modal
                 open={Boolean(avatarAnchor)}
-                anchorEl={avatarAnchor}
                 onClose={() => setAvatarAnchor(null)}
-                anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-                transformOrigin={{ vertical: "top", horizontal: "right" }}
-                slotProps={{
-                  paper: {
-                    sx: {
-                      mt: 1.5,
-                      p: 0,
-                      width: { xs: "calc(100vw - 32px)", sm: 320 },
-                      border: "1px solid",
-                      borderColor: "var(--aura-line)",
-                      borderRadius: "20px",
-                      overflow: "hidden",
-                      boxShadow: "0 18px 48px rgba(78, 62, 51, 0.18)",
-                    },
-                  },
+                slotProps={{ backdrop: { sx: { background: "transparent", backdropFilter: "none" } } }}
+              >
+              <Sheet
+                aria-label="Your account"
+                role="dialog"
+                tabIndex={-1}
+                sx={{
+                  position: "absolute",
+                  // Opens under the avatar, which is always the last item inside the header's side padding.
+                  top: (avatarAnchor?.getBoundingClientRect().bottom ?? 0) + 12,
+                  right: { xs: 16, md: 24 },
+                  width: { xs: "calc(100vw - 32px)", sm: 320 },
+                  maxHeight: "calc(100dvh - 120px)",
+                  border: "1px solid",
+                  borderColor: "var(--aura-line)",
+                  borderRadius: "20px",
+                  overflow: "auto",
+                  outline: 0,
+                  boxShadow: "0 18px 48px rgba(78, 62, 51, 0.18)",
                 }}
               >
                 <Stack>
@@ -145,7 +149,7 @@ const NavBar = () => {
                       <Avatar
                         alt={user?.displayName ?? "Your profile"}
                         src={avatarIsImage ? avatarValue : undefined}
-                        sx={{ width: 48, height: 48, bgcolor: "primary.main", color: "primary.contrastText", fontSize: "1.1rem" }}
+                        sx={{ width: 48, height: 48, bgcolor: "primary.solidBg", color: "primary.solidColor", fontSize: "1.1rem" }}
                       >
                         {!avatarIsImage && (avatarValue || user?.displayName?.slice(0, 1) || "A")}
                       </Avatar>
@@ -160,7 +164,7 @@ const NavBar = () => {
                       <Typography level="body-sm" sx={{ fontWeight: 600 }}>Profile progress</Typography>
                       <Typography level="body-sm" color="neutral">{`${profileCompletion}%`}</Typography>
                     </Stack>
-                    <LinearProgress variant="determinate" value={profileCompletion} sx={{ height: 8, borderRadius: 4, backgroundColor: "var(--aura-wash)", "& .MuiLinearProgress-bar": { backgroundColor: "var(--aura-accent)", borderRadius: 4 } }} />
+                    <LinearProgress determinate aria-label="Profile progress" value={profileCompletion} sx={{ "--LinearProgress-thickness": "8px", "--LinearProgress-radius": "4px", color: "var(--aura-accent)", backgroundColor: "var(--aura-wash)" }} />
                     <Typography level="body-xs" color="neutral" sx={{ mt: 1 }}>Complete your profile to make this space feel more like yours.</Typography>
                     <Stack gap={0.5} sx={{ mt: 2 }}>
                       <Button variant="soft" color="neutral" startIcon={<EditOutlined />} onClick={() => { setAvatarAnchor(null); appDispatch(openProfileModal()); }} sx={{ justifyContent: "flex-start" }}>
@@ -173,7 +177,8 @@ const NavBar = () => {
                     </Stack>
                   </Box>
                 </Stack>
-              </Popover>
+              </Sheet>
+              </Modal>
             </>
           )}
       </Box>

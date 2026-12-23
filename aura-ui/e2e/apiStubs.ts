@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { testReferenceData } from "../src/test/referenceDataFixtures";
 
 /** Produces deterministic current-week mood entries for sparse and dense visual states. */
 export function makeEntries(count: number) {
@@ -46,8 +47,12 @@ export async function stubApi(page: Page, entryCount: number, interfaceTheme = "
         auraColor: "blue",
         auraIntensity: 50,
         interfaceTheme,
+        onboardingCompleted: true,
         ...profile,
       };
+    } else if (path.endsWith("/reference-data")) {
+      // The app shows its retry screen instead of any page until these definitions load.
+      body = testReferenceData;
     } else if (path.endsWith("/mood/dashboard/summary")) {
       body = {
         totalEntries: entryCount,

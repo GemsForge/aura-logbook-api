@@ -14,7 +14,8 @@ import { useGetCurrentUserQuery, useUpdateUserMutation } from "@/store/authApi";
 import { useAppDispatch } from "@/store/hooks";
 import { closeProfileModal, setInterfaceThemePreview, setInterfaceModePreview } from "@/store/slices/uiSlice";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { Box, LinearProgress } from "@mui/material";
+import Box from "@mui/joy/Box";
+import LinearProgress from "@mui/joy/LinearProgress";
 import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 import { useForm, type Resolver } from "react-hook-form";
@@ -138,7 +139,7 @@ export default function EditProfileModal({
   }, [open, user, reset, form, dispatch, pathwayOptions]);
 
   if (referenceDataError) return <Box role="alert" sx={{ p: 2 }}>Profile definitions are unavailable. Please retry.</Box>;
-  if (loadingUser || !user || !referenceData) return <LinearProgress color="secondary" aria-label="Loading profile definitions" />;
+  if (loadingUser || !user || !referenceData) return <LinearProgress aria-label="Loading profile definitions" />;
 
   const onSubmit = async (data: EditProfileFormData) => {
     const { spiritualPathway, ...rest } = data;

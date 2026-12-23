@@ -1,4 +1,6 @@
-import { Box, CircularProgress, Typography } from "@mui/material";
+import Box from "@mui/joy/Box";
+import CircularProgress from "@mui/joy/CircularProgress";
+import Typography from "@mui/joy/Typography";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AppLayout } from "./components/layout";
 import { useDispatch } from "react-redux";
@@ -10,7 +12,7 @@ import { hydrateUserSession } from "./api/hydrateUserSession";
 const DummyPage = () => (
   <Box p={2}>
     <h1>AuraLogbook UI</h1>
-    <Typography variant="h4">This is a test page inside AppLayout</Typography>
+    <Typography level="h4">This is a test page inside AppLayout</Typography>
   </Box>
 );
 
@@ -62,7 +64,7 @@ export function App() {
         alignItems="center"
         justifyContent="center"
         minHeight="100vh">
-        <CircularProgress size={40} />
+        <CircularProgress />
       </Box>
     );
   }

@@ -1,16 +1,12 @@
 import { useAppSelector } from "@/store/hooks";
 import { resolveEffectiveInterfaceMode } from "@/features/auth/models/InterfaceTheme";
-import {
-  Box,
-  FormControl,
-  FormControlLabel,
-  FormHelperText,
-  FormLabel,
-  Radio,
-  RadioGroup,
-  Tooltip,
-  Typography,
-} from "@mui/material";
+import Box from "@mui/joy/Box";
+import FormHelperText from "@mui/joy/FormHelperText";
+import FormLabel from "@mui/joy/FormLabel";
+import Radio from "@mui/joy/Radio";
+import RadioGroup from "@mui/joy/RadioGroup";
+import Tooltip from "@mui/joy/Tooltip";
+import Typography from "@mui/joy/Typography";
 import { interfaceThemes, getInterfaceThemeTokens } from "@/theme";
 import type { InterfaceTheme, InterfaceModePreference } from "@/features/auth/models/InterfaceTheme";
 
@@ -30,7 +26,7 @@ export function InterfaceThemeField({ value, mode = "dark", onChange }: Interfac
   const systemMode = useAppSelector((state) => state.ui.systemInterfaceMode);
   const effectiveMode = resolveEffectiveInterfaceMode(mode, systemMode);
   return (
-    <FormControl component="fieldset" fullWidth sx={{ minWidth: 0 }}>
+    <Box component="fieldset" sx={{ border: 0, m: 0, p: 0, minWidth: 0 }}>
       <FormLabel component="legend" id="interface-theme-label" sx={{ fontSize: "0.875rem" }}>
         Interface theme
       </FormLabel>
@@ -39,16 +35,19 @@ export function InterfaceThemeField({ value, mode = "dark", onChange }: Interfac
         name="interfaceTheme"
         value={value}
         onChange={(event) => onChange(event.target.value as InterfaceTheme)}
-        sx={{ display: "flex", flexDirection: "row", flexWrap: "wrap", gap: 0.5, mt: 0.5 }}>
+        sx={{ display: "flex", flexDirection: "row", flexWrap: "wrap", gap: 0.5, mt: 0.5, mb: 0 }}>
         {interfaceThemes.map((theme) => {
           const tokens = getInterfaceThemeTokens(theme, effectiveMode);
           const selected = value === theme;
           return (
-            <Tooltip key={theme} title={theme} disableInteractive>
-              <FormControlLabel
+            <Tooltip key={theme} title={theme} disableInteractive sx={{ zIndex: 1500 }}>
+              <Radio
                 value={theme}
-                control={<Radio size="small" sx={{ position: "absolute", opacity: 0, width: 1, height: 1 }} />}
-                label={<Box component="span" sx={{ position: "absolute", top: 0, left: 0, width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>{theme}</Box>}
+                overlay
+                disableIcon
+                // The chip itself is the visible control, so the radio draws nothing and its name stays for assistive technology.
+                label={<Box component="span" sx={{ position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)" }}>{theme}</Box>}
+                slotProps={{ action: { sx: { border: 0, borderRadius: "50%", bgcolor: "transparent", "&:hover": { bgcolor: "transparent" } } } }}
                 sx={{
                   position: "relative",
                   m: 0,
@@ -58,7 +57,7 @@ export function InterfaceThemeField({ value, mode = "dark", onChange }: Interfac
                   placeItems: "center",
                   borderRadius: "50%",
                   cursor: "pointer",
-                  "&:focus-within": { outline: "3px solid", outlineColor: "primary.main", outlineOffset: 1 },
+                  "&:focus-within": { outline: "3px solid", outlineColor: "primary.500", outlineOffset: 1 },
                   "&::before": {
                     content: '""',
                     width: { xs: 30, sm: 34 },
@@ -75,12 +74,12 @@ export function InterfaceThemeField({ value, mode = "dark", onChange }: Interfac
           );
         })}
       </RadioGroup>
-      <Typography variant="caption" sx={{ fontWeight: 700, mt: 0.5 }} aria-hidden="true">
+      <Typography level="body-xs" textColor="text.primary" sx={{ fontWeight: 700, mt: 0.5 }} aria-hidden="true">
         {value}{value === "Aurora" ? " · Default" : ""}
       </Typography>
-      <FormHelperText sx={{ mx: 0 }}>
+      <FormHelperText sx={{ mx: 0, fontSize: "xs" }}>
         Changes the app’s look only. Your aura colors and entries stay the same.
       </FormHelperText>
-    </FormControl>
+    </Box>
   );
 }

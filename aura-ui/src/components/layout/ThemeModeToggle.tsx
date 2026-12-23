@@ -1,5 +1,11 @@
-import { useId, useState } from "react";
-import { Box, IconButton, Menu, MenuItem, Typography } from "@mui/material";
+import { useState } from "react";
+import Box from "@mui/joy/Box";
+import Dropdown from "@mui/joy/Dropdown";
+import IconButton from "@mui/joy/IconButton";
+import Menu from "@mui/joy/Menu";
+import MenuButton from "@mui/joy/MenuButton";
+import MenuItem from "@mui/joy/MenuItem";
+import Typography from "@mui/joy/Typography";
 import LightModeOutlined from "@mui/icons-material/LightModeOutlined";
 import DarkModeOutlined from "@mui/icons-material/DarkModeOutlined";
 import SettingsBrightnessOutlined from "@mui/icons-material/SettingsBrightnessOutlined";
@@ -20,13 +26,12 @@ export function ThemeModeToggle({ disabled = false }: {
   const preference = useAppSelector(selectInterfaceModePreference);
   const pending = useAppSelector((state) => state.ui.pendingInterfaceMode);
   const [updateUser, { isLoading }] = useUpdateUserMutation();
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
-  const menuId = useId();
   const busy = disabled || isLoading || !!pending;
   const choose = async (value: InterfaceModePreference) => {
     if (busy) return;
-    setAnchor(null);
+    setOpen(false);
     if (value === preference) return;
     setError("");
     if (!user) {
@@ -43,17 +48,21 @@ export function ThemeModeToggle({ disabled = false }: {
     } finally { dispatch(setPendingInterfaceMode(null)); }
   };
   return <Box sx={{ position: "relative", flexShrink: 0 }}>
-    <IconButton aria-label="Screen mode" title={`Screen mode: ${labels[preference]}`} aria-haspopup="menu"
-      aria-controls={anchor ? menuId : undefined} aria-expanded={!!anchor} onClick={(event) => setAnchor(event.currentTarget)} disabled={busy}
+    <Dropdown open={open} onOpenChange={(_, next) => setOpen(next)}>
+    <MenuButton slots={{ root: IconButton }} slotProps={{ root: { variant: "plain", color: "neutral" } }}
+      aria-label="Screen mode" title={`Screen mode: ${labels[preference]}`} disabled={busy}
+      // Escape also closes the menu in the moment before focus has moved into it.
+      onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}
       sx={{ minWidth: 44, minHeight: 44, color: "text.primary", "&:focus-visible": { outline: "3px solid var(--al-theme-focus)", outlineOffset: 2 } }}>
       {preference === "system" ? <SettingsBrightnessOutlined /> : preference === "dark" ? <DarkModeOutlined /> : <LightModeOutlined />}
-    </IconButton>
-    <Menu id={menuId} anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)} slotProps={{ list: { "aria-label": "Screen mode" } }}>
+    </MenuButton>
+    <Menu aria-label="Screen mode" placement="bottom-end" sx={{ zIndex: 1500, "& [aria-checked=true]": { bgcolor: "background.surface", fontWeight: 600 } }}>
       {interfaceModePreferences.map((value) => <MenuItem key={value} role="menuitemradio" aria-checked={preference === value}
         selected={preference === value} disabled={busy} onClick={() => void choose(value)}>{labels[value]}</MenuItem>)}
     </Menu>
+    </Dropdown>
     {error && <Typography role="alert" sx={{ position: "absolute", right: 0, top: "100%", zIndex: 1400,
-      width: "min(260px, calc(100vw - 32px))", p: 1.5, borderRadius: 1, bgcolor: "background.paper", color: "error.main",
+      width: "min(260px, calc(100vw - 32px))", p: 1.5, borderRadius: "10px", bgcolor: "background.surface", color: "danger.plainColor",
       border: "1px solid var(--al-theme-control-border)", fontSize: "0.875rem" }}>{error}</Typography>}
   </Box>;
 }

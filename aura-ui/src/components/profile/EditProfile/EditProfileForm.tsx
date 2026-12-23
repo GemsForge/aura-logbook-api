@@ -1,14 +1,10 @@
 import { useState } from "react";
-import {
-  Box,
-  Checkbox,
-  FormControl,
-  FormControlLabel,
-  FormHelperText,
-  Switch,
-  Avatar as MuiAvatar,
-  Typography,
-} from "@mui/material";
+import Avatar from "@mui/joy/Avatar";
+import Box from "@mui/joy/Box";
+import Checkbox from "@mui/joy/Checkbox";
+import FormHelperText from "@mui/joy/FormHelperText";
+import Switch from "@mui/joy/Switch";
+import Typography from "@mui/joy/Typography";
 import { AuraButton as Button } from "@/components/ui/AuraButton";
 import { AuraInput as TextField } from "@/components/ui/AuraInput";
 import { DatePicker } from "@mui/x-date-pickers";
@@ -137,7 +133,7 @@ export function EditProfileForm({
       title: "Aura",
       content: (
         <>
-          <Typography variant="body2" sx={{ color: "text.secondary" }}>
+          <Typography level="body-sm" textColor="text.secondary">
             Your reflected color shifts with your recent mood check-ins. The interface theme is a separate preference.
           </Typography>
           {/* #344: aura reveals can be turned off; accents then fall back to the interface theme. */}
@@ -145,14 +141,18 @@ export function EditProfileForm({
             name="auraRevealsEnabled"
             control={control}
             render={({ field }) => (
-              <FormControl>
-                <FormControlLabel
-                  control={<Switch checked={field.value !== false} onChange={(e) => field.onChange(e.target.checked)} />}
-                  label="Aura reveals"
-                  aria-describedby="aura-reveals-help"
-                />
-                <FormHelperText id="aura-reveals-help" sx={{ mx: 0 }}>Tint your space with your aura and show what shaped it.</FormHelperText>
-              </FormControl>
+              <Box>
+                <Typography component="label" level="body-md" textColor="text.primary" startDecorator={(
+                  <Switch
+                    checked={field.value !== false}
+                    onChange={(e) => field.onChange(e.target.checked)}
+                    slotProps={{ input: { role: "switch", "aria-describedby": "aura-reveals-help" } }}
+                  />
+                )}>
+                  Aura reveals
+                </Typography>
+                <FormHelperText id="aura-reveals-help" sx={{ mt: 0.5, fontSize: "xs" }}>Tint your space with your aura and show what shaped it.</FormHelperText>
+              </Box>
             )}
           />
         </>
@@ -169,8 +169,9 @@ export function EditProfileForm({
       content: (
         <>
           <TextField label="Email" type="email" {...register("email")} error={!!errors.email} helperText={errors.email?.message} fullWidth />
-          <FormControlLabel
-            control={<Checkbox checked={isChangingPassword} onChange={() => onIsChangingPasswordChange(!isChangingPassword)} />}
+          <Checkbox
+            checked={isChangingPassword}
+            onChange={() => onIsChangingPasswordChange(!isChangingPassword)}
             label="Change password?"
             sx={{ alignSelf: "flex-start" }}
           />
@@ -195,14 +196,14 @@ export function EditProfileForm({
     <Box component="form" onSubmit={handleSubmit(onSubmit, onInvalid)} noValidate sx={{ display: "flex", flexDirection: "column", minWidth: 0, minHeight: "100%" }}>
       {/* Compact identity row replaces the tall avatar card so fields start near the top on phones. */}
       <Box sx={{ display: "flex", alignItems: "center", gap: 2, px: { xs: 2, sm: 3 }, py: 2, minWidth: 0 }}>
-        <MuiAvatar src={avatarIsImage ? avatarValue : undefined} sx={{ width: 48, height: 48, bgcolor: !avatarIsImage ? currentAuraBg : undefined }}>
+        <Avatar src={avatarIsImage ? avatarValue : undefined} sx={{ width: 48, height: 48, color: "background.body", bgcolor: !avatarIsImage ? currentAuraBg : undefined }}>
           {!avatarIsImage ? avatarValue || defaultInitials : null}
-        </MuiAvatar>
+        </Avatar>
         <Box sx={{ minWidth: 0 }}>
-          <Typography variant="subtitle1" noWrap sx={{ fontWeight: 700 }}>{watch("displayName") || "Your profile"}</Typography>
+          <Typography level="title-md" noWrap sx={{ fontWeight: 700 }}>{watch("displayName") || "Your profile"}</Typography>
           <Button variant="plain" size="small" onClick={() => onAvatarPickerOpenChange(true)} sx={{ px: 0, minHeight: 0 }}>Change avatar</Button>
         </Box>
-        {errors.avatar && <Typography color="error" variant="body2">{errors.avatar.message}</Typography>}
+        {errors.avatar && <Typography color="danger" level="body-sm">{errors.avatar.message}</Typography>}
         <AvatarPickerModal
           open={avatarPickerOpen}
           onClose={() => onAvatarPickerOpenChange(false)}
@@ -221,7 +222,7 @@ export function EditProfileForm({
       </Box>
 
       {/* Sticky so Save stays reachable without scrolling to the end of a long form. */}
-      <Box sx={{ position: "sticky", bottom: 0, zIndex: 1, display: "flex", justifyContent: "space-between", gap: 1.5, px: { xs: 2, sm: 3 }, py: 1.5, bgcolor: "background.default", borderTop: "1px solid var(--al-theme-border)" }}>
+      <Box sx={{ position: "sticky", bottom: 0, zIndex: 1, display: "flex", justifyContent: "space-between", gap: 1.5, px: { xs: 2, sm: 3 }, py: 1.5, bgcolor: "background.body", borderTop: "1px solid var(--al-theme-border)" }}>
         <Button variant="plain" color="neutral" onClick={onCancel}>Cancel</Button>
         <Button variant="contained" type="submit" sx={{ minWidth: 140 }}>Save Changes</Button>
       </Box>
