@@ -8,7 +8,8 @@ Aura's editable definitions and presentation values are seeded by ordered SQL mi
 2. Keep existing keys stable when changing labels, descriptions, ordering, colors, or icons. Use `IsActive = 0` to retire a choice while preserving historical records.
 3. If a key must change, add an explicit migration that translates persisted references and compatibility payloads. Pathway client keys are `mindfulness`, `energy`, and `faith`; their SQLite integer IDs remain stable foreign keys.
 4. Add color shades in `AuraColorShades`, global visual values in `ThemeTokens`, and graphic paths plus alternative text in `GraphicAssets`. Keep image binaries on the existing static asset host.
-5. Verify the combined endpoint's ordering and values, active-key validation, migration behavior against an existing database, and the compatibility endpoints before release.
+5. Keep the seeded `ThemeTokens` equal to `@gemsforge/tokens`. `aura-ui/src/theme/themeTokenSeed.test.ts` fails when a library upgrade changes a value the seed holds; add a new migration and extend that test. **Example:** migration 037 changes `color.canvas` only where it still holds the old seeded `#F7F2EA`, so a customized canvas survives.
+6. Verify the combined endpoint's ordering and values, active-key validation, migration behavior against an existing database, and the compatibility endpoints before release.
 
 The older `/api/reference-data/auras`, `/chakras`, `/pathways`, and `/mood-aura-mappings` routes remain available for clients that have not moved to the combined response. New UI code should consume `GET /api/reference-data` so it does not maintain duplicate definitions.
 
