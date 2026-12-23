@@ -285,7 +285,6 @@ export default function SpotifyConnectionCard() {
             </Sheet></Box>)}
           </Box>}
           {hasMorePlaylists && <Button variant="ghost"
-           
             loading={morePlaylists.isFetching}
             disabled={morePlaylists.isFetching}
             onClick={() => void loadMorePlaylists(nextPlaylistOffset)}
