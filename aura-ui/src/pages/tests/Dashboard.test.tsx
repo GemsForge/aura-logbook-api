@@ -119,20 +119,6 @@ vi.mock("../../components/weather/WeatherCard", () => ({
 }));
 
 // Mock the chart components to avoid rendering actual charts in the test
-vi.mock("../../components/dashboard/MoodPieChart", () => ({
-  default: () => <div data-testid="mood-pie-chart">Mood Pie Chart</div>,
-}));
-
-// Mock the MoodStatCard to display the title and value for testing purposes
-vi.mock("../../components/dashboard/MoodStatCard", () => ({
-  default: ({ title, value }: { title: string; value: string }) => (
-    <div data-testid="mood-stat-card">
-      <span>{title}</span>
-      <span>{value}</span>
-    </div>
-  ),
-}));
-
 vi.mock("../../components/dashboard/MoodTimeLineChart", () => ({
   default: () => <div data-testid="mood-timeline-chart">Mood Timeline Chart</div>,
 }));
@@ -173,7 +159,6 @@ describe("Dashboard", () => {
     expect(screen.queryByText(/virgo/i)).not.toBeInTheDocument();
     expect(screen.getByTestId("weather-card")).toBeInTheDocument();
     // The breakdown chart lives on the Insights page, not Today.
-    expect(screen.queryByTestId("mood-pie-chart")).not.toBeInTheDocument();
     expect(screen.getByRole("list", { name: /last seven days/i })).toBeInTheDocument();
     expect(screen.queryByTestId("mood-timeline-chart")).not.toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Your check-in stats" })).toHaveTextContent(/Entries12Most oftenCalm/);
