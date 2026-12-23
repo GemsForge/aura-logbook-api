@@ -29,10 +29,6 @@ here; look them up in the OCI console or Cloudflare dashboard.
 - **No test data.** Production starts with an empty database. Test clients
   are FIT-only: `fit-test-clients.py` refuses to run on a host marked `prod`,
   and the Production Pages build does not enable the developer toolbar.
-- **Off-host backups.** `bootstrap-host.sh` installs `aura-prod-offsite.service`, which is skipped
-  until a PAR URL for an `aura-prod-backups` bucket is stored on the host. Turning
-  it on needs its own story and the owner's approval; see the FIT runbook's
-  [off-host backups](oci-fit-host.md#off-host-backups) for how it works.
 - **Operations.** The FIT runbook's backup and restore commands name
   `aura-fit` paths; on Production use these instead:
 

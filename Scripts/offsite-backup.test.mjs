@@ -133,6 +133,7 @@ for (const [label, options] of Object.entries({
   "an object-level PAR": { url: `${parUrl()}one-object` },
   "a missing URL file": { url: null },
   "an unknown host environment": { hostEnv: "staging" },
+  "a Production host": { hostEnv: "prod", url: parUrl("aura-prod-backups") },
 })) {
   test(`refuses ${label} before sending anything`, async (t) => {
     const host = await fixture(t, options);

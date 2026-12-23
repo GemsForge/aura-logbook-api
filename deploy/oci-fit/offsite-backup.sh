@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Copy local Aura backup archives to OCI Object Storage (#482).
 #
-# Runs on an OCI host as root from aura-<env>-offsite.service, which systemd
+# Runs on the FIT OCI host as root from aura-fit-offsite.service, which systemd
 # starts after each successful aura-<env>-backup.service. It is separate from
 # backup-fit.sh so an upload problem never fails the local backup or blocks a
 # deploy (deploy-fit.sh stops when the backup unit fails).
@@ -30,8 +30,8 @@ url_file="${AURA_OFFSITE_URL_FILE:-/etc/aura-api/offsite-backup.url}"
 
 host_env="$(cat "$host_env_file" 2>/dev/null || true)"
 case "$host_env" in
-  fit|prod) ;;
-  *) echo "Cannot tell this host environment from $host_env_file; re-run bootstrap-host.sh." >&2; exit 1 ;;
+  fit) ;;
+  *) echo "Off-host copies require a FIT host; check $host_env_file." >&2; exit 1 ;;
 esac
 name="aura-$host_env"
 backup_dir="${AURA_OFFSITE_BACKUP_DIR:-/var/backups/$name}"

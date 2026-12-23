@@ -24,8 +24,8 @@
 #   - creates /opt/aura-api, /var/lib/aura-<env> (private-media, import,
 #     dataprotection-keys), /var/backups/aura-<env>, /etc/aura-api with
 #     least-privilege ownership
-#   - installs the API unit, the daily backup timer and the off-host copy that
-#     follows each backup, rendered for <env>
+#   - installs the API unit and daily backup timer for <env>, plus the FIT
+#     off-host copy service
 #
 # What it does NOT do (needs owner secrets or a release):
 #   - write /etc/aura-api/aura-api.env (from aura-api.env.example for FIT,
@@ -130,13 +130,19 @@ chmod 0644 /etc/aura-api/host-env
 # The unit files in this directory are written for FIT; render them for $env_name.
 render() { sed -e "s#aura-fit#$name#g" -e "s#FIT#$env_label#g" "$1"; }
 install -o root -g root -m 0755 "$here/backup-fit.sh" "/usr/local/sbin/$name-backup"
-install -o root -g root -m 0755 "$here/offsite-backup.sh" "/usr/local/sbin/$name-offsite"
 render "$here/aura-api.service" > /etc/systemd/system/aura-api.service
-render "$here/aura-fit-backup.service" > "/etc/systemd/system/$name-backup.service"
-render "$here/aura-fit-offsite.service" > "/etc/systemd/system/$name-offsite.service"
+# Production off-host copies require a separate approval and installation.
+if [[ "$env_name" == fit ]]; then
+  install -o root -g root -m 0755 "$here/offsite-backup.sh" "/usr/local/sbin/$name-offsite"
+  render "$here/aura-fit-backup.service" > "/etc/systemd/system/$name-backup.service"
+  render "$here/aura-fit-offsite.service" > "/etc/systemd/system/$name-offsite.service"
+  chmod 0644 "/etc/systemd/system/$name-offsite.service"
+else
+  render "$here/aura-fit-backup.service" | sed '/^OnSuccess=/d' > "/etc/systemd/system/$name-backup.service"
+fi
 render "$here/aura-fit-backup.timer" > "/etc/systemd/system/$name-backup.timer"
 chmod 0644 /etc/systemd/system/aura-api.service "/etc/systemd/system/$name-backup.service" \
-  "/etc/systemd/system/$name-offsite.service" "/etc/systemd/system/$name-backup.timer"
+  "/etc/systemd/system/$name-backup.timer"
 
 systemctl daemon-reload
 systemctl enable aura-api.service
