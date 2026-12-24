@@ -29,6 +29,7 @@ Files used here live in [`deploy/oci-fit/`](../../deploy/oci-fit/):
 | `aura-api.service` | Hardened systemd unit; loopback-only API as the `aura` user. |
 | `aura-api.env.example` | Template for `/etc/aura-api/aura-api.env` (FIT settings and secrets). |
 | `backup-fit.sh`, `aura-fit-backup.{service,timer}` | Daily online backup of database + media as one archive. |
+| `offsite-backup.sh`, `aura-fit-offsite.service` | Copies each archive to OCI Object Storage after a successful backup. |
 | `deploy-fit.sh` | Workstation script: publish, upload, switch, health-check, auto-revert; `--rollback`. |
 
 ## Current FIT host (provisioned 2026-12-07)
@@ -101,7 +102,8 @@ Still pending:
   [#482](https://github.com/GemsForge/aura-logbook-api/issues/482)).
 - First deploy with `deploy-fit.sh` and step 6 verification.
 - Cloudflare Pages project ([#481](https://github.com/GemsForge/aura-logbook-api/issues/481)).
-- Off-host backups ([#482](https://github.com/GemsForge/aura-logbook-api/issues/482)).
+- Turning on [off-host backups](#off-host-backups)
+  ([#482](https://github.com/GemsForge/aura-logbook-api/issues/482)).
 - End-to-end smoke test ([#451](https://github.com/GemsForge/aura-logbook-api/issues/451)).
 
 Limits for this host: 1 GB memory (2 GB swap file added by bootstrap), possible
@@ -279,6 +281,8 @@ API, tunnel, synthetic FIT records, and media come back.
 | Backup now | `sudo systemctl start aura-fit-backup` |
 | List backups | `sudo ls -lh /var/backups/aura-fit` |
 | Last backup result | `systemctl status aura-fit-backup --no-pager` (failures are not alerted yet; #451) |
+| Copy backups off the host now | `sudo systemctl start aura-fit-offsite` |
+| Last off-host copy result | `sudo journalctl -u aura-fit-offsite -n 20 --no-pager` |
 | Active release | `readlink -f /opt/aura-api/current` |
 
 Roll back the API code from a workstation:
@@ -326,6 +330,64 @@ archive=/var/backups/aura-fit/aura-fit-<stamp>.tar.gz
 
 Rehearse this once with synthetic FIT content (#475) and record that records,
 ownership, and linked media survive.
+
+### Off-host backups
+
+After each successful backup, `aura-fit-offsite.service` uploads every archive
+that hasn't been copied yet to a private OCI Object Storage bucket. A failed
+upload is retried on the next run and never fails the backup or a deploy. Until
+the setup below is done, the service is skipped. **Decided:** Object Storage
+(owner, Dec 23 2026, [#482](https://github.com/GemsForge/aura-logbook-api/issues/482)).
+
+```mermaid
+flowchart LR
+  T[Daily timer or deploy] --> B[aura-fit-backup] -->|on success| O[aura-fit-offsite]
+  O -->|write-only PAR| S[(aura-fit-backups bucket)]
+```
+
+The host uses a write-only **pre-authenticated request** (PAR). Its URL is a
+credential: it can add objects, but it can't list, read or delete them. Never
+paste it into chat, issues, logs or commits.
+
+**Set up (owner):**
+
+1. In the OCI console's Object Storage **Buckets** page, create
+   `aura-fit-backups` in the FIT host's region (US East, Ashburn): Standard
+   tier, not public, versioning off.
+2. In the bucket, add a time-bound **retention rule** of 30 days and leave it
+   unlocked. It blocks overwriting or deleting recent copies. Never lock it: a
+   locked rule can't be removed.
+3. Under **Management → Pre-authenticated requests**, create one: target
+   **Bucket**, access type **Permit object writes**, object listing off, and an
+   expiration one year out. Oracle shows the URL only once. Set a reminder to
+   renew it before it expires.
+4. On a host bootstrapped before #482, copy `deploy/oci-fit` over and re-run
+   `bootstrap-host.sh` ([step 2](#2-prepare-the-host)) to install the service.
+   It also applies pending OS updates.
+5. Store the URL on the host. The prompt hides what you paste:
+
+   ```bash
+   ssh -t aura-fit 'read -rsp "PAR URL: " u; echo; printf "%s\n" "$u" | sudo install -o root -g root -m 0600 /dev/stdin /etc/aura-api/offsite-backup.url; unset u'
+   ```
+
+6. Run it once and read the result, for example
+   `Off-host copy finished: 14 uploaded, 0 failed.`:
+
+   ```bash
+   ssh aura-fit 'sudo systemctl start aura-fit-offsite; sudo journalctl -u aura-fit-offsite -n 20 --no-pager'
+   ```
+
+**Renew an expired PAR:** repeat steps 3, 5 and 6, then delete the old request in
+the console. HTTP 401, 403 or 404 on every archive usually means it expired.
+
+**Restore from an off-host copy:** download the archive from the bucket in the
+console, compare its `shasum -a 256` with the host's copy if that still exists,
+copy it to `/var/backups/aura-fit/` on the host, then follow
+[Restore FIT data from a backup](#restore-fit-data-from-a-backup).
+
+**Storage use:** nothing deletes old copies automatically. FIT archives are
+about 28 KB, far below the 20 GB Always Free allowance; check the bucket if the
+media grows.
 
 ### FIT test clients (#475)
 
@@ -377,9 +439,9 @@ ssh aura-fit 'sudo install -m 0755 /tmp/fit-test-clients.py /usr/local/sbin/aura
 - **No uptime guarantee.** Always Free has no SLA, and Oracle may reclaim
   instances that stay idle (very low CPU, network, and memory use over seven
   days). Keep backups and be ready to rebuild from this runbook.
-- **Backups live on the same VM** until an off-host copy is added (OCI Object
-  Storage or another owner-controlled location; tracked under #482). Losing the
-  VM or account loses local archives.
+- **Backups live on the same VM** until [off-host backups](#off-host-backups) are
+  turned on. The off-host copies share the Oracle tenancy with the VM, so losing
+  the account still loses both.
 - **One API process.** SQLite has a single writer; do not run replicas.
 - **Client IP.** Behind the Tunnel the API sees `127.0.0.1` as the caller, so
   per-IP throttling (for example password recovery) treats all callers as one

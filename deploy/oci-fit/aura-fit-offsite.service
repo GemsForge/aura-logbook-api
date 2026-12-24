@@ -1,0 +1,19 @@
+# Copies Aura FIT backup archives to OCI Object Storage (#482).
+# Started by aura-fit-backup.service after each successful backup (OnSuccess=).
+# Skipped, not failed, until the owner stores a PAR URL in offsite-backup.url.
+
+[Unit]
+Description=Copy Aura FIT backups to OCI Object Storage
+ConditionPathExists=/etc/aura-api/offsite-backup.url
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/aura-fit-offsite
+Nice=10
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+NoNewPrivileges=true
+ReadWritePaths=/var/backups/aura-fit
