@@ -8,6 +8,6 @@
   <ItemGroup>
     <ProjectReference Include="../../AuraLogbook.Api/AuraLogbook.Api.csproj" />
     <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="9.0.6" />
-    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.11" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.12" />
   </ItemGroup>
 </Project>

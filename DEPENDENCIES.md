@@ -29,7 +29,8 @@ Direct package references declared by `AuraLogbook.Api.csproj`:
 | `BCrypt.Net-Next` | `4.0.3` | Password hashing and verification. |
 | `Dapper` | `2.1.66` | SQL mapping used by the active SQLite repositories and migration/data-access path. |
 | `Microsoft.Data.Sqlite.Core` | `9.0.6` | SQLite provider used by Development and FIT/Staging repositories and migration tests. |
-| `SQLitePCLRaw.bundle_e_sqlite3` | `2.1.11` | Native SQLite bundle initialized by the API host. |
+| `SQLitePCLRaw.bundle_e_sqlite3` | `2.1.12` | Native SQLite bundle initialized by the API host. Ships SQLite 3.53.3; keep at 2.1.12 or later (GHSA-2m69-gcr7-jv3q). |
+| `Microsoft.Bcl.Cryptography` | `10.0.16` | Security pin for a transitive dependency of `JwtBearer` (GHSA-jhxf-6qff-p2jg); not used directly. |
 
 Development and FIT/Staging register the Dapper/SQLite repositories for users, moods, zodiac insights, and reflections. Versioned SQL migrations under `AuraLogbook.Api/Data/Database/Migrations/` create and evolve the database. Development can seed users from JSON, and the dedicated database seeder imports the broader JSON sources. Production still selects legacy file repositories for users, moods, and zodiac insights while reflection storage remains SQLite-backed; production storage must be configured and verified deliberately.
 
