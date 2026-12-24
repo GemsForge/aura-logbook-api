@@ -38,7 +38,8 @@ export function scanContrast(): { failures: ContrastFailure[]; checked: number; 
     const style = getComputedStyle(element);
     const rect = element.getBoundingClientRect();
     if (style.visibility === "hidden" || style.display === "none" || Number(style.opacity) === 0 || rect.width === 0 || rect.height === 0) continue;
-    if (element.closest("[disabled], [aria-disabled='true'], [aria-hidden='true']")) continue;
+    // Library dialogs mark the page behind them inert instead of aria-hidden.
+    if (element.closest("[disabled], [aria-disabled='true'], [aria-hidden='true'], [inert]")) continue;
 
     const layers: Rgba[] = [];
     let overImage = false;
