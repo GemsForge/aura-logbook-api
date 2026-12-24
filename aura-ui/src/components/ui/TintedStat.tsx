@@ -9,5 +9,5 @@ import { getAccessibleTextColor } from "@/theme/auraTheme";
  */
 export function TintedStat({ label, value, note, tint }: { label: string; value: ReactNode; note?: ReactNode; tint?: string }) {
   const style = tint ? { "--aura-stat-fill": tint, "--aura-stat-ink": getAccessibleTextColor(tint) } as CSSProperties : undefined;
-  return <div className="aura-stat" style={style}><StatTile variant="plain" density="compact" label={label} value={value} note={note} /></div>;
+  return <div className={tint ? "aura-stat aura-stat--tinted" : "aura-stat"} style={style}><StatTile variant="plain" density="compact" label={label} value={value} note={note} /></div>;
 }

@@ -205,7 +205,8 @@ export default function MoodHistoryPage() {
           <Sheet component="section" aria-labelledby="reflection-day-title" className="aura-panel" sx={{ p: { xs: 1.75, sm: 2.25 }, minWidth: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2 }}>
             {/* Day heading, count, and a compact add action share one quiet row so the entries lead. */}
             <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
-              <Box sx={{ minWidth: 0, flex: 1 }}>
+              {/* The date takes its own row on phones, where the filter leaves it no room. */}
+              <Box sx={{ minWidth: 0, flex: { xs: "1 1 100%", sm: 1 } }}>
                 <Typography id="reflection-day-title" component="h2" sx={{ fontFamily: "var(--joy-fontFamily-display)", fontSize: "1.1rem", lineHeight: 1.25 }}>
                   {activeDate ? dayjs(activeDate).format("dddd, MMMM D") : visibleMonth.format("MMMM YYYY")}
                 </Typography>

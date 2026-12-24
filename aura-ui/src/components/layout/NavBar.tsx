@@ -20,6 +20,7 @@ import type { RootState } from "../../store/store";
 import { logout, selectCurrentUser } from "../../store/slices/authSlice";
 import type { MouseEvent } from "react";
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { useAppDispatch } from "@/store/hooks";
 import { openProfileModal } from "@/store/slices/uiSlice";
 import { getProfileCompletion } from "@/util/profile";
@@ -47,6 +48,14 @@ const NavBar = () => {
   /** Opens the compact account summary used in place of the old sidebar card. */
   const handleAvatarClick = (event: MouseEvent<HTMLButtonElement>) => {
     setAvatarAnchor((current) => (current ? null : event.currentTarget));
+  };
+
+  /** Closes the account menu and hands focus back to its button first, so closing the profile dialog returns there. */
+  const openProfileFromMenu = () => {
+    const menuButton = avatarAnchor;
+    flushSync(() => setAvatarAnchor(null));
+    menuButton?.focus();
+    appDispatch(openProfileModal());
   };
 
   const profileCompletion = user ? getProfileCompletion(user) : 0;
@@ -167,7 +176,7 @@ const NavBar = () => {
                     <LinearProgress determinate aria-label="Profile progress" value={profileCompletion} sx={{ "--LinearProgress-thickness": "8px", "--LinearProgress-radius": "4px", color: "var(--aura-accent)", backgroundColor: "var(--aura-wash)" }} />
                     <Typography level="body-xs" color="neutral" sx={{ mt: 1 }}>Complete your profile to make this space feel more like yours.</Typography>
                     <Stack gap={0.5} sx={{ mt: 2 }}>
-                      <Button variant="outline" tone="neutral" startIcon={<EditOutlined />} onClick={() => { setAvatarAnchor(null); appDispatch(openProfileModal()); }} style={{ justifyContent: "flex-start" }}>
+                      <Button variant="outline" tone="neutral" startIcon={<EditOutlined />} onClick={openProfileFromMenu} style={{ justifyContent: "flex-start" }}>
                         Edit profile
                       </Button>
                       <Divider sx={{ my: 0.5 }} />

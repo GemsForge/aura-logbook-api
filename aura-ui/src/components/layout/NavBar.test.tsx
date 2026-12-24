@@ -33,6 +33,16 @@ describe("NavBar", () => {
     expect(screen.queryByRole("link", { name: "Create account" })).not.toBeInTheDocument();
   });
 
+  it("returns focus to the account button before the profile dialog opens", () => {
+    const { store } = renderWithProviders(<NavBar />, { preloadedState: createAuthenticatedState() });
+    const menuButton = screen.getByRole("button", { name: "Open profile menu" });
+    fireEvent.click(menuButton);
+    fireEvent.click(screen.getByRole("button", { name: "Edit profile" }));
+    // The dialog gives focus back to whatever held it when it opened.
+    expect(menuButton).toHaveFocus();
+    expect(store.getState().ui.isProfileModalOpen).toBe(true);
+  });
+
   it("shows authenticated destinations and logs out to home", () => {
     const { store } = renderWithProviders(
       <>
