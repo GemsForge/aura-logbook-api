@@ -11,7 +11,7 @@ Aura's settings live in [`gemsforge.dev.json`](../gemsforge.dev.json).
 
 ## 1. What it shows
 
-| Area | Local `npm run dev` | FIT Preview site | Production |
+| Area | Local `npm run dev` | FIT site | Production |
 | --- | --- | --- | --- |
 | **Health** | API (`/health/database`) and UI readiness | FIT API readiness through Access and Tunnel | Absent |
 | **Services** | API and UI: state, PID, port, uptime, restarts, Start/Stop/Restart | Never: no process code ships to Pages | Absent |
@@ -94,9 +94,9 @@ after **Switch**, Client A's moods are gone from the cache and the dashboard loa
 
 ## 4. FIT Pages configuration
 
-**Build variables** (Preview/FIT only):
+**Build variables** (FIT only):
 
-| Name | FIT Preview value |
+| Name | FIT value |
 | --- | --- |
 | `AURA_BUILD_MODE` | `fit` |
 | `VITE_API_BASE_URL` | `/api` |
@@ -111,7 +111,7 @@ after **Switch**, Client A's moods are gone from the cache and the dashboard loa
 npm ci --prefix aura-ui && npm run build --prefix aura-ui -- --mode "${AURA_BUILD_MODE:-production}"
 ```
 
-**Functions variables** (Preview/FIT only): `AURA_ENV=FIT`, `AURA_DEV_TOOLBAR_ENABLED=true`, and the
+**Functions variables** (FIT only): `AURA_ENV=FIT`, `AURA_DEV_TOOLBAR_ENABLED=true`, and the
 encrypted secret `AURA_DEV_TEST_CLIENTS_JSON` with the same two synthetic entries. The existing
 `API_TUNNEL_URL` and Access service-token bindings must point to the isolated FIT API.
 
