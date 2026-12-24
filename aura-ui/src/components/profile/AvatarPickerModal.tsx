@@ -63,14 +63,17 @@ export function AvatarPickerModal({
           </Box>
         ) : (
           <Box sx={{ textAlign: "center" }}>
-            <TextField
-              value={initials}
-              onChange={(text) => setInitials(text.toUpperCase().slice(0, 3))}
-              label="Initials"
-              placeholder="AB"
-            />
+            {/* The field keeps its label and hint on the left; only the preview and action are centered. */}
+            <Box sx={{ textAlign: "start" }}>
+              <TextField
+                value={initials}
+                onChange={(text) => setInitials(text.toUpperCase().slice(0, 3))}
+                label="Initials"
+                placeholder="AB"
+              />
+            </Box>
 
-            <Box sx={{ mb: 2 }}>
+            <Box sx={{ my: 2 }}>
               <Avatar
                 sx={{
                   color: "background.body",

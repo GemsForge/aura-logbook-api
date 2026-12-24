@@ -7,10 +7,10 @@ export const testAuraDefinitions: AuraColorDefinition[] = [
   { key: "green", displayName: "Green", baseHex: "#4caf50", chakraKey: "heart", description: "Growth and harmony.", isNeutral: false, sortOrder: 2, shades: { 50: "#e8f5e9", 100: "#c8e6c9", 200: "#a5d6a7", 300: "#81c784", 400: "#66bb6a", 500: "#4caf50", 600: "#43a047", 700: "#388e3c", 800: "#2e7d32", 900: "#1b5e20" } },
 ];
 
-/** Minimal complete token set consumed by Material and Joy theme adapters. */
+/** Minimal complete token set consumed by Material and Joy theme adapters. Values match the seed after migration 037. */
 export const testThemeTokens: ThemeToken[] = [
-  ["color.canvas", "#F7F2EA", "color"], ["color.surface", "#FFFCF7", "color"], ["color.surfaceSoft", "#EDE5D9", "color"], ["color.stone", "#DED3C3", "color"], ["color.ink", "#352D2C", "color"], ["color.inkMuted", "#665D56", "color"], ["color.line", "#D9CEC0", "color"], ["color.focus", "#654A5D", "color"], ["color.terracotta", "#C87961", "color"],
-  ["font.body", "Inter, sans-serif", "font"], ["font.display", "Georgia, serif", "font"], ["radius.control", "0.625rem", "radius"], ["radius.card", "1rem", "radius"], ["radius.shell", "1.5rem", "radius"], ["shadow.soft", "0 1px 2px rgba(0,0,0,.06)", "shadow"], ["shadow.raised", "0 18px 48px rgba(0,0,0,.14)", "shadow"],
+  ["color.canvas", "#FBF6EC", "color"], ["color.surface", "#FFFCF7", "color"], ["color.surfaceSoft", "#F0E7D9", "color"], ["color.stone", "#CFC1AF", "color"], ["color.ink", "#352D2C", "color"], ["color.inkMuted", "#665D56", "color"], ["color.line", "#CFC1AF", "color"], ["color.focus", "#4C3451", "color"], ["color.terracotta", "#C87961", "color"],
+  ["font.body", "'Avenir Next', Avenir, Figtree, 'Segoe UI', system-ui, sans-serif", "font"], ["font.display", "'Cormorant Garamond', Georgia, serif", "font"], ["radius.control", "6px", "radius"], ["radius.card", "16px", "radius"], ["radius.shell", "22px", "radius"], ["shadow.soft", "0 1px 2px rgba(20, 14, 8, 0.06), 0 8px 24px -6px rgba(20, 14, 8, 0.14)", "shadow"], ["shadow.raised", "0 2px 4px rgba(20, 14, 8, 0.06), 0 24px 60px -18px rgba(20, 14, 8, 0.28)", "shadow"],
 ].map(([key, value, category]) => ({ key, value, category }));
 
 /** Stable reference response shared by UI component tests and their RTK Query store. */
