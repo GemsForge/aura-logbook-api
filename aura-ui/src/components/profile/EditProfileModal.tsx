@@ -11,8 +11,8 @@ import { DEFAULT_INTERFACE_MODE } from "@/features/auth/models/InterfaceTheme";
 import { resolveInterfaceTheme, resolveInterfaceMode } from "@/theme";
 import { useToast } from "@/hooks/useToast";
 import { useGetCurrentUserQuery, useUpdateUserMutation } from "@/store/authApi";
-import { useAppDispatch } from "@/store/hooks";
-import { closeProfileModal, setInterfaceThemePreview, setInterfaceModePreview } from "@/store/slices/uiSlice";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { closeProfileModal, selectProfileModalSection, setInterfaceThemePreview, setInterfaceModePreview } from "@/store/slices/uiSlice";
 import { yupResolver } from "@hookform/resolvers/yup";
 import Box from "@mui/joy/Box";
 import LinearProgress from "@mui/joy/LinearProgress";
@@ -57,6 +57,8 @@ export default function EditProfileModal({
   const [updateUser] = useUpdateUserMutation();
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
+
+  const initialSection = useAppSelector(selectProfileModalSection);
 
   // 1️⃣ grab the whole form API
   const form = useForm<EditProfileFormData>({
@@ -198,6 +200,7 @@ export default function EditProfileModal({
     >
         <EditProfileForm
           form={form}
+          initialSection={initialSection}
           isChangingPassword={isChangingPassword}
           onIsChangingPasswordChange={setIsChangingPassword}
           avatarPickerOpen={avatarPickerOpen}

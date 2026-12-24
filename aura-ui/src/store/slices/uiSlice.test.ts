@@ -13,7 +13,7 @@ describe("uiSlice", () => {
     const state = uiReducer(undefined, { type: "unknown" });
 
     expect(state).toEqual({
-      isProfileModalOpen: false,
+      isProfileModalOpen: false, profileModalSection: null,
       systemInterfaceMode: "light",
       interfaceThemePreview: null,
       interfaceModePreview: null, pendingInterfaceMode: null, guestInterfaceMode: "system", // #425 default
@@ -25,6 +25,12 @@ describe("uiSlice", () => {
 
     expect(state.isProfileModalOpen).toBe(true);
     expect(state.interfaceThemePreview).toBeNull();
+  });
+
+  it("keeps the requested profile section only for the open that asked for it", () => {
+    const linked = uiReducer(undefined, openProfileModal("weather"));
+    expect(linked.profileModalSection).toBe("weather");
+    expect(uiReducer(linked, openProfileModal()).profileModalSection).toBeNull();
   });
 
   it("should close the profile modal", () => {

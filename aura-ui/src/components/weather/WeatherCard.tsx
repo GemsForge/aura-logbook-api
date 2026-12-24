@@ -25,13 +25,13 @@ const linkSx = {
 
 /**
  * Compact current-weather chip for the greeting banner. Its surface and text follow the interface
- * theme; with no location it links to profile settings and never requests a location itself.
+ * theme; with no location it links to the profile's Weather section and never requests a location itself.
  */
 export default function WeatherCard({ location }: WeatherCardProps) {
   const dispatch = useAppDispatch();
   const query = location.status === "ready" ? location.query : skipToken;
   const { data: weather, isLoading, isError } = useGetCurrentWeatherQuery(query);
-  const openSettings = () => dispatch(openProfileModal());
+  const openSettings = () => dispatch(openProfileModal("weather"));
 
   if (location.status === "off" || location.status === "needs-permission") {
     return (

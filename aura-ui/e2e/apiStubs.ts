@@ -1,6 +1,9 @@
 import type { Page } from "@playwright/test";
 import { testReferenceData } from "../src/test/referenceDataFixtures";
 
+/** `GET /aura/seasons` for an account with no season history. */
+export const emptyAuraSeasons = { current: null, history: [] };
+
 /** Produces deterministic current-week mood entries for sparse and dense visual states. */
 export function makeEntries(count: number) {
   const now = new Date();
@@ -21,9 +24,9 @@ export function makeEntries(count: number) {
 
 /**
  * Stubs only remote data so tests measure the real UI. Pass `signedIn: false` for public screens
- * as a visitor; unknown endpoints answer with an empty object.
+ * as a visitor; unknown endpoints answer with an empty object. `profile` merges extra fields into
+ * /auth/me, e.g. the #331 weather location or `interfaceMode`, which otherwise follows the device.
  */
-/** `profile` merges extra fields into /auth/me, e.g. the #331 weather location preference. */
 export async function stubApi(page: Page, entryCount: number, interfaceTheme = "Aurora", signedIn = true, selectedPathway = "Mindfulness", profile: Record<string, unknown> = {}) {
   const entries = makeEntries(entryCount);
   if (signedIn) {
@@ -69,8 +72,12 @@ export async function stubApi(page: Page, entryCount: number, interfaceTheme = "
       body = { id: 42, userId: 7, date: entries[0]?.date ?? new Date().toISOString().slice(0, 10), moods: ["Tense"], comment: "", createdAt: new Date().toISOString() };
     } else if (/\/mood\/?$/.test(path)) {
       body = entries;
-    } else if (path.endsWith("/reference-data/auras")) {
+    } else if (path.endsWith("/aura/seasons")) {
+      body = emptyAuraSeasons;
+    } else if (path.endsWith("/pathway-activities")) {
       // List endpoints must return arrays; an empty object crashes components that filter them.
+      body = [];
+    } else if (path.endsWith("/reference-data/auras")) {
       body = [
         { key: "blue", displayName: "Blue", baseHex: "#4F8FD6", chakraKey: null, description: "Calm and clear.", isNeutral: false, isActive: true },
         { key: "green", displayName: "Green", baseHex: "#5FA86B", chakraKey: null, description: "Growth and balance.", isNeutral: false, isActive: true },

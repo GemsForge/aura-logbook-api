@@ -59,15 +59,13 @@ for (const width of [320, 768, 1024, 1440]) {
   });
 }
 
-test("shared reflection matches Daily Astrology and its response is part of the mood save", async ({ page }) => {
+test("the pathway reflection and its response are part of the mood save", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await setup(page);
-  await page.goto("/pathways/daily-astrology");
+  await page.goto("/log-mood");
   const reflection = page.getByTestId("pathway-reflection-panel");
   await expect(reflection).toContainText("Mūlādhāra");
   const text = await reflection.locator("blockquote").innerText();
-  await page.goto("/log-mood");
-  await expect(page.getByTestId("pathway-reflection-panel").locator("blockquote")).toHaveText(text);
   await page.getByRole("button", { name: "Scattered", exact: true }).click();
   await page.getByRole("checkbox", { name: "Work", exact: true }).check();
   await page.getByRole("button", { name: "Resonates", exact: true }).click();

@@ -26,7 +26,8 @@ const VIEW_STORAGE_KEY = "aura.reflections.calendarView";
 function readStoredView(): CalendarView {
   try { return localStorage.getItem(VIEW_STORAGE_KEY) === "month" ? "month" : "week"; } catch { return "week"; }
 }
-const visuallyHidden = { position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" } as const;
+/** Screen-reader-only text. MUI sx treats a unitless 1 as 100%, which widened the page, so sizes must be "1px". */
+const visuallyHidden = { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" } as const;
 /** Outlined round arrows drawn in theme ink so they keep contrast on dark surfaces. */
 const navButtonSx = { ...tapTarget44, borderRadius: "50%", color: "var(--al-theme-ink)", borderColor: "var(--al-theme-control-border, var(--al-theme-border))", "&:focus-visible": { outline: "2px solid var(--al-theme-focus)", outlineOffset: 2 } } as const;
 
