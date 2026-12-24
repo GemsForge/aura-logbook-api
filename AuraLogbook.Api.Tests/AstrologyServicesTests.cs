@@ -19,8 +19,11 @@ public sealed class AstrologyServicesTests
 {
     private static readonly IOptions<FreeAstroApiOptions> Keyed = Options.Create(new FreeAstroApiOptions { ApiKey = "server-key" });
 
+    /// <summary>Turns a wait that would never end into a failure; passing runs never get near it.</summary>
+    private static readonly TimeSpan HangGuard = TimeSpan.FromSeconds(30);
+
     private static FreeAstroDailyHoroscopeService Horoscope(StubHandler handler, IOptions<FreeAstroApiOptions>? options = null) =>
-        new(new HttpClient(handler), new MemoryCache(new MemoryCacheOptions()), options ?? Keyed, new FreeAstroApiRequestPacer(),
+        new(new HttpClient(handler), new MemoryCache(new MemoryCacheOptions()), options ?? Keyed, new FreeAstroApiRequestPacer(TimeProvider.System),
             NullLogger<FreeAstroDailyHoroscopeService>.Instance);
 
     [Fact]
@@ -62,15 +65,29 @@ public sealed class AstrologyServicesTests
     [Fact]
     public async Task Shared_pacer_keeps_response_spacing_and_releases_the_gate_after_cancellation()
     {
-        var pacer = new FreeAstroApiRequestPacer();
+        // #596: time moves only when the test advances it, so a slow runner cannot change the outcome.
+        var clock = new ManualTimeProvider();
+        var pacer = new FreeAstroApiRequestPacer(clock);
         var first = await pacer.EnterAsync(CancellationToken.None);
         // A slow provider response must still be followed by a full rate-limit interval.
-        await Task.Delay(TimeSpan.FromMilliseconds(1100));
+        clock.Advance(TimeSpan.FromMilliseconds(1100));
         await first.DisposeAsync();
-        using var cancelledWait = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await pacer.EnterAsync(cancelledWait.Token));
 
-        await using var next = await pacer.EnterAsync(CancellationToken.None);
+        using var cancellation = new CancellationTokenSource();
+        var cancelledWait = pacer.EnterAsync(cancellation.Token);
+        Assert.Equal(TimeSpan.FromSeconds(1), Assert.Single(clock.PendingDelays));
+        clock.Advance(TimeSpan.FromMilliseconds(100));
+        cancellation.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelledWait.WaitAsync(HangGuard));
+        Assert.Empty(clock.PendingDelays);
+
+        // The cancelled caller released the gate, and the next one still waits out the rest of the interval.
+        var nextWait = pacer.EnterAsync(CancellationToken.None);
+        Assert.Equal(TimeSpan.FromMilliseconds(900), Assert.Single(clock.PendingDelays));
+        clock.Advance(TimeSpan.FromMilliseconds(899));
+        Assert.Single(clock.PendingDelays);
+        clock.Advance(TimeSpan.FromMilliseconds(1));
+        await using var next = await nextWait.WaitAsync(HangGuard);
     }
 
     [Fact]
@@ -92,7 +109,7 @@ public sealed class AstrologyServicesTests
             ? (HttpStatusCode.ServiceUnavailable, "{}")
             : (HttpStatusCode.OK, """{"phase":{"name":"Waning Crescent"}}"""));
         var service = new FreeAstroMoonPhaseMoodInsightsService(new HttpClient(handler), moods.Object,
-            new MemoryCache(new MemoryCacheOptions()), new FreeAstroApiRequestPacer(), Keyed,
+            new MemoryCache(new MemoryCacheOptions()), new FreeAstroApiRequestPacer(TimeProvider.System), Keyed,
             NullLogger<FreeAstroMoonPhaseMoodInsightsService>.Instance);
 
         var result = await service.GetInsightsAsync(7, day1, day3, CancellationToken.None);
@@ -121,7 +138,7 @@ public sealed class AstrologyServicesTests
         var handler = new StubHandler(_ => (HttpStatusCode.OK,
             """{"phase":{"name":"Waxing Crescent","illumination":0.25},"zodiac":{"sign":"Taurus"}}"""));
         var service = new FreeAstroMoonPhaseMoodInsightsService(new HttpClient(handler), moods.Object,
-            new MemoryCache(new MemoryCacheOptions()), new FreeAstroApiRequestPacer(), Keyed,
+            new MemoryCache(new MemoryCacheOptions()), new FreeAstroApiRequestPacer(TimeProvider.System), Keyed,
             NullLogger<FreeAstroMoonPhaseMoodInsightsService>.Instance);
 
         var result = await service.GetCycleAsync(7, day1, day2, CancellationToken.None);
