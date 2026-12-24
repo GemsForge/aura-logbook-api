@@ -5,8 +5,9 @@ import Checkbox from "@mui/joy/Checkbox";
 import FormHelperText from "@mui/joy/FormHelperText";
 import Switch from "@mui/joy/Switch";
 import Typography from "@mui/joy/Typography";
-import { AuraButton as Button } from "@/components/ui/AuraButton";
-import { AuraInput as TextField } from "@/components/ui/AuraInput";
+import { Button } from "@gemsforge/ui";
+import { FormTextField } from "@/components/form/FormTextField";
+import { topLayerProps } from "@/components/ui/topLayer";
 import { DatePicker } from "@mui/x-date-pickers";
 import dayjs from "dayjs";
 import { Controller, type FieldErrors, type UseFormReturn } from "react-hook-form";
@@ -65,7 +66,6 @@ export function EditProfileForm({
   onModePreviewChange,
 }: EditProfileFormProps) {
   const {
-    register,
     control,
     setValue,
     watch,
@@ -86,7 +86,7 @@ export function EditProfileForm({
       title: "Profile",
       content: (
         <>
-          <TextField label="Display Name" {...register("displayName")} error={!!errors.displayName} helperText={errors.displayName?.message} fullWidth />
+          <FormTextField control={control} name="displayName" label="Display Name" />
           <Controller
             name="birthday"
             control={control}
@@ -97,7 +97,7 @@ export function EditProfileForm({
                 value={field.value ? dayjs(field.value) : null}
                 onChange={(newDate) => newDate && field.onChange(newDate)}
                 format="MM-DD-YYYY"
-                slotProps={{ textField: { fullWidth: true } }}
+                slotProps={{ textField: { fullWidth: true }, popper: topLayerProps, dialog: topLayerProps }}
               />
             )}
           />
@@ -165,14 +165,14 @@ export function EditProfileForm({
     {
       id: "weather",
       title: "Weather",
-      content: <WeatherLocationField control={control} setValue={setValue} errors={errors} />,
+      content: <WeatherLocationField control={control} setValue={setValue} />,
     },
     {
       id: "account",
       title: "Account and security",
       content: (
         <>
-          <TextField label="Email" type="email" {...register("email")} error={!!errors.email} helperText={errors.email?.message} fullWidth />
+          <FormTextField control={control} name="email" label="Email" kind="email" />
           <Checkbox
             checked={isChangingPassword}
             onChange={() => onIsChangingPasswordChange(!isChangingPassword)}
@@ -181,8 +181,8 @@ export function EditProfileForm({
           />
           {isChangingPassword && (
             <>
-              <TextField fullWidth label="New Password" type="password" {...register("password")} error={!!errors.password} helperText={errors.password?.message} />
-              <TextField fullWidth label="Confirm Password" type="password" {...register("confirmPassword")} error={!!errors.confirmPassword} helperText={errors.confirmPassword?.message} />
+              <FormTextField control={control} name="password" label="New Password" kind="password" autoComplete="new-password" />
+              <FormTextField control={control} name="confirmPassword" label="Confirm Password" kind="password" autoComplete="new-password" />
             </>
           )}
         </>
@@ -206,7 +206,7 @@ export function EditProfileForm({
         </Avatar>
         <Box sx={{ minWidth: 0 }}>
           <Typography level="title-md" noWrap sx={{ fontWeight: 700 }}>{watch("displayName") || "Your profile"}</Typography>
-          <Button variant="plain" size="small" onClick={() => onAvatarPickerOpenChange(true)} sx={{ px: 0, minHeight: 0 }}>Change avatar</Button>
+          <Button variant="ghost" onClick={() => onAvatarPickerOpenChange(true)} className="aura-link-button">Change avatar</Button>
         </Box>
         {errors.avatar && <Typography color="danger" level="body-sm">{errors.avatar.message}</Typography>}
         <AvatarPickerModal
@@ -228,8 +228,8 @@ export function EditProfileForm({
 
       {/* Sticky so Save stays reachable without scrolling to the end of a long form. */}
       <Box sx={{ position: "sticky", bottom: 0, zIndex: 1, display: "flex", justifyContent: "space-between", gap: 1.5, px: { xs: 2, sm: 3 }, py: 1.5, bgcolor: "background.body", borderTop: "1px solid var(--al-theme-border)" }}>
-        <Button variant="plain" color="neutral" onClick={onCancel}>Cancel</Button>
-        <Button variant="contained" type="submit" sx={{ minWidth: 140 }}>Save Changes</Button>
+        <Button variant="ghost" tone="neutral" onClick={onCancel}>Cancel</Button>
+        <Button type="submit" style={{ minWidth: 140 }}>Save Changes</Button>
       </Box>
     </Box>
   );

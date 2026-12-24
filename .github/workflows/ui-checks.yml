@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "aura-ui/**"
+      # The UI tests compare the seeded theme values with the installed library.
+      - "AuraLogbook.Api/Data/Database/Migrations/**"
       - "functions/**"
       - "Scripts/dev.mjs"
       - "Scripts/dev.test.mjs"
@@ -18,6 +20,8 @@ on:
     branches: [dev, staging, master]
     paths:
       - "aura-ui/**"
+      # The UI tests compare the seeded theme values with the installed library.
+      - "AuraLogbook.Api/Data/Database/Migrations/**"
       - "functions/**"
       - "Scripts/dev.mjs"
       - "Scripts/dev.test.mjs"

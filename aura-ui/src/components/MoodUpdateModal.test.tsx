@@ -14,8 +14,9 @@ vi.mock("../hooks/useToast", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../hooks/useToast")>()),
   useToast: () => ({ showToast: apiMocks.showToast }),
 }));
-vi.mock("./ui/AuraModal", () => ({
-  AuraModal: ({ open, title, children, actions }: { open: boolean; title: string; children: ReactNode; actions: ReactNode }) =>
+vi.mock("@gemsforge/ui", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@gemsforge/ui")>()),
+  Dialog: ({ open, title, children, actions }: { open: boolean; title: string; children: ReactNode; actions: ReactNode }) =>
     open ? <section><h1>{title}</h1>{children}{actions}</section> : null,
 }));
 vi.mock("./MoodEntryFormFields", () => ({

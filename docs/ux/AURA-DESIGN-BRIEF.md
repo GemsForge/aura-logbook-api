@@ -26,11 +26,11 @@ The owner gave no reasons for these eight choices. Do not invent reasons in prod
 ## Already fixed
 
 - Headings: Cormorant Garamond.
-- Body and controls: Manrope.
+- Body and controls: the GemsForge UI library stack, Avenir Next first (owner decision, 22 Dec 2026, [AURA-584](https://github.com/GemsForge/aura-logbook-api/issues/584); replaces Manrope).
 - Codes and small technical labels: IBM Plex Mono.
 - Interface families: Aurora, Earth, Ocean, Sunset, Amethyst, and Midnight. Each supports light and dark mode. The theme is independent of the user's recorded aura hue.
 
-Use [interfaceThemes.ts](../../aura-ui/src/theme/interfaceThemes.ts) for current palette values. The selection sheet records their values as of this brief; code remains authoritative if tokens change. Use the existing banner assets in `aura-ui/public/theme-assets/backgrounds/` and the orb behavior in [index.css](../../aura-ui/src/index.css). Avoid copying palette hex values into route components.
+The six palettes come from `@gemsforge/tokens` ([GemsForge/ui](https://github.com/GemsForge/ui)), read through [interfaceThemes.ts](../../aura-ui/src/theme/interfaceThemes.ts), which adds only Aura's own secondary accent, glow and banner scrim. The selection sheet records their values as of this brief; the library remains authoritative if tokens change. Use the existing banner assets in `aura-ui/public/theme-assets/backgrounds/` and the orb behavior in [index.css](../../aura-ui/src/index.css). Avoid copying palette hex values into route components.
 
 ## Screen construction
 

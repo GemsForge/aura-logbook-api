@@ -29,7 +29,7 @@ export function installThemeTokenVariables(tokens: ThemeToken[], auras: AuraColo
 }
 export {
   interfaceThemes,
-  interfaceThemeTokens,
+  applyLibraryTheme,
   getInterfaceThemeTokens,
   resolveInterfaceMode,
   type InterfaceMode,

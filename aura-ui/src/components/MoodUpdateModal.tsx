@@ -1,11 +1,9 @@
-import CircularProgress from "@mui/joy/CircularProgress";
-import { AuraButton as Button } from "@/components/ui/AuraButton";
+import { Button, Dialog } from "@gemsforge/ui";
 import { useRef, useState } from "react";
 import MoodEntryFormFields from "./MoodEntryFormFields";
 import type { MoodType } from "../features/mood/models/schema";
 import { useToast } from "../hooks/useToast";
 import type { MoodEntry } from "../features/mood/models/schema";
-import { AuraModal } from "./ui/AuraModal";
 import { MoodApi } from "../api/MoodApi";
 import { MoodMediaApi } from "../api/MoodMediaApi";
 import { useAppDispatch } from "@/store/hooks";
@@ -103,22 +101,20 @@ export default function MoodUpdateModal({
   };
 
   return (
-    <AuraModal
+    <Dialog
       open
       onClose={onClose}
       title={title}
-      size="lg"
-      layout="top"
-      contentSx={{ maxHeight: "calc(100vh - 190px)", overflowY: "auto" }}
+      width="lg"
+      className="aura-dialog--top aura-dialog--pinned-actions"
       actions={
         <>
-          <Button onClick={onClose} disabled={loading}>Cancel</Button>
+          <Button variant="ghost" onClick={onClose} disabled={loading}>Cancel</Button>
           <Button
             onClick={() => (document.getElementById("mood-form") as HTMLFormElement | null)?.requestSubmit()}
-            disabled={loading}
-            type="button"
+            loading={loading}
           >
-            {loading ? <CircularProgress size="sm" sx={{ "--CircularProgress-size": "16px" }} /> : entrySaved ? "Retry failed photos" : saveLabel}
+            {entrySaved ? "Retry failed photos" : saveLabel}
           </Button>
         </>
       }
@@ -133,6 +129,6 @@ export default function MoodUpdateModal({
         statusRole={feedback?.role}
         photoStatuses={photoStatuses}
       />
-    </AuraModal>
+    </Dialog>
   );
 }

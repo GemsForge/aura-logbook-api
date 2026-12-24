@@ -1,4 +1,3 @@
-import AddPhotoAlternateOutlined from "@mui/icons-material/AddPhotoAlternateOutlined";
 import DeleteOutline from "@mui/icons-material/DeleteOutline";
 import Box from "@mui/joy/Box";
 import Option from "@mui/joy/Option";
@@ -12,8 +11,8 @@ import { usePhotoViewerNavigation } from "@/components/history/photoViewerNaviga
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type SyntheticEvent } from "react";
 import { MoodMediaApi, type MoodMediaAttachment } from "@/api/MoodMediaApi";
 import { MoodApi } from "@/api/MoodApi";
-import { AuraButton } from "@/components/ui/AuraButton";
-import { AuraModal } from "@/components/ui/AuraModal";
+import { Button as LibraryButton, Dialog } from "@gemsforge/ui";
+import { PhotoUploadButton } from "@/components/ui/PhotoUploadButton";
 import type { MoodEntry } from "@/features/mood/models/schema";
 import dayjs from "dayjs";
 
@@ -206,10 +205,7 @@ export default function MediaGallery() {
             {entries.length ? "Photos will appear with this saved mood entry." : "Create a mood entry before adding photos."}
           </Typography>
         </Box>
-        <AuraButton component="label" variant="outlined" disabled={busy || !selectedEntry} startIcon={<AddPhotoAlternateOutlined />}>
-          {busy ? "Adding…" : "Add photos"}
-          <input type="file" accept="image/*,.heic,.heif" multiple aria-label="Choose photos to add to the selected mood entry" onChange={handleUpload} disabled={busy || !selectedEntry} style={{ position: "absolute", width: 1, height: 1, padding: 0, margin: -1, overflow: "hidden", clip: "rect(0, 0, 0, 0)", whiteSpace: "nowrap", border: 0 }} />
-        </AuraButton>
+        <PhotoUploadButton label="Add photos to the selected mood entry" multiple disabled={busy || !selectedEntry} onChange={handleUpload}>{busy ? "Adding…" : "Add photos"}</PhotoUploadButton>
       </Sheet>
 
       {error && <Sheet role="alert" className="aura-panel" variant="plain" sx={{ p: 1.5, mb: 2, borderColor: "rgba(173,75,67,.35)" }}><Typography color="danger">{error}</Typography></Sheet>}
@@ -272,19 +268,16 @@ export default function MediaGallery() {
         </Box>}
       </Box>}
 
-      <AuraModal
+      <Dialog
         open={selectedPhoto !== null}
         onClose={() => setSelectedPhoto(null)}
         title="Mood photo details"
-        hideTitle
-        size="xl"
-        fullScreenBelow="sm"
-        contentSx={{ p: 0, backgroundColor: "var(--aura-dark, #222c27)" }}
+        width="lg"
+        className="aura-dialog--phone-full aura-dialog--pinned-actions aura-dialog--photo"
         actions={selectedPhoto && <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, width: "100%" }}>
           <PhotoNavigationControls index={selectedPhotoIndex} count={visiblePhotos.length} onNavigate={navigateGalleryPhoto} />
-          <AuraButton color="danger" variant="outlined" startIcon={<DeleteOutline />} disabled={busy} onClick={() => void handleDelete(selectedPhoto)}>Delete photo</AuraButton>
+          <LibraryButton variant="outline" tone="danger" startIcon={<DeleteOutline />} disabled={busy} onClick={() => void handleDelete(selectedPhoto)}>Delete photo</LibraryButton>
         </Box>}
-        actionsSx={{ justifyContent: "space-between", backgroundColor: "var(--aura-panel, #fffefa)", borderTop: "1px solid var(--aura-line)" }}
       >
         {selectedPhoto && <Box onTouchStart={photoNavigation.onTouchStart} onTouchEnd={photoNavigation.onTouchEnd} sx={{ touchAction: "pan-y" }}>
           <LightboxPhoto
@@ -293,7 +286,7 @@ export default function MediaGallery() {
             onDimensions={handlePhotoDimensions}
           />
         </Box>}
-      </AuraModal>
+      </Dialog>
     </Box>
   );
 }

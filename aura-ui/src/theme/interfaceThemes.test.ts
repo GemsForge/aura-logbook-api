@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { interfaceThemes, interfaceModes, getInterfaceThemeTokens } from "./interfaceThemes";
+import { themes as libraryThemes } from "@gemsforge/tokens/tokens.json";
+import { applyLibraryTheme, getInterfaceThemeCssVariables, getInterfaceThemeTokens, getLibraryThemeName, interfaceModes, interfaceThemes } from "./interfaceThemes";
 
 /** WCAG 2.1 relative luminance of a #RRGGBB color. */
 function luminance(hex: string): number {
@@ -35,5 +36,31 @@ describe.each(interfaceThemes.flatMap((theme) => interfaceModes.map((mode) => [t
   it("on-color text reaches 4.5:1 on primary and accent fills", () => {
     expect(contrast(t.primaryContrast, t.primary)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(t.primaryContrast, t.accent)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+/** The CSS variables every screen reads must carry the library palette, not a local copy. */
+describe.each(interfaceThemes.flatMap((theme) => interfaceModes.map((mode) => [theme, mode] as const)))("%s %s library values", (theme, mode) => {
+  it("serves the @gemsforge/tokens palette as CSS variables", () => {
+    const palette = libraryThemes[getLibraryThemeName(theme)].modes[mode];
+    expect(getInterfaceThemeCssVariables(theme, mode)).toMatchObject({
+      "--al-theme-canvas": palette.bg,
+      "--al-theme-surface": palette.surface,
+      "--al-theme-surface-raised": palette["surface-2"],
+      "--al-theme-ink": palette.ink,
+      "--al-theme-ink-muted": palette.muted,
+      "--al-theme-border": palette.line,
+      "--al-theme-control-border": palette["control-line"],
+      "--al-theme-primary": palette.accent,
+      "--al-theme-primary-contrast": palette["on-accent"],
+      "--al-theme-focus": palette.focus,
+      "--al-theme-danger": palette.danger,
+    });
+  });
+
+  it("selects the same family and mode for library components", () => {
+    const root = document.createElement("html");
+    applyLibraryTheme(theme, mode, root);
+    expect(root.dataset).toMatchObject({ theme: theme.toLowerCase(), mode });
   });
 });

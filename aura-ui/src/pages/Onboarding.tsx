@@ -7,8 +7,7 @@ import Sheet from "@mui/joy/Sheet";
 import Typography from "@mui/joy/Typography";
 import Link from "@mui/joy/Link";
 import LinearProgress from "@mui/joy/LinearProgress";
-import { AuraButton as Button } from "@/components/ui/AuraButton";
-import { AuraInput } from "@/components/ui/AuraInput";
+import { Button, Field } from "@gemsforge/ui";
 import { useCompleteOnboardingMutation } from "@/store/authApi";
 import { useToast } from "@/hooks/useToast";
 import type { SpiritualPathway } from "@/features/auth/models";
@@ -102,7 +101,7 @@ export default function Onboarding() {
         })}
       </Box>
     );
-    primary = <Button variant="contained" onClick={() => go(1)} disabled={!draft.answers[q.number]}>Next</Button>;
+    primary = <Button onClick={() => go(1)} disabled={!draft.answers[q.number]}>Next</Button>;
   } else if (step.kind === "birthday") {
     const sign = draft.birthday ? sunSign(draft.birthday) : undefined;
     eyebrow = "Optional · last question";
@@ -110,15 +109,16 @@ export default function Onboarding() {
     sub = "Add your birthday and we'll weave your sun sign into your check-ins. Only you can see it.";
     body = (
       <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-        <AuraInput label="Birthday" type="date" value={draft.birthday ?? ""} slotProps={{ input: { max: new Date().toISOString().slice(0, 10) } }}
-          onChange={(e) => update({ birthday: e.target.value || undefined })} />
+        <Field label="Birthday">
+          <input className="gf-input" type="date" value={draft.birthday ?? ""} max={new Date().toISOString().slice(0, 10)} onChange={(e) => update({ birthday: e.target.value || undefined })} />
+        </Field>
         {sign && <Typography level="body-sm">That makes you a <strong>{sign.sign}</strong> · {sign.element} sign.</Typography>}
       </Box>
     );
     primary = (
       <>
-        <Button variant="contained" onClick={() => go(1)}>Continue</Button>
-        <Button variant="plain" onClick={() => { update({ birthday: undefined }); go(1); }}>Not now</Button>
+        <Button onClick={() => go(1)}>Continue</Button>
+        <Button variant="ghost" onClick={() => { update({ birthday: undefined }); go(1); }}>Not now</Button>
       </>
     );
   } else if (step.kind === "reveal") {
@@ -130,7 +130,7 @@ export default function Onboarding() {
     body = tied ? (
       <Box role="radiogroup" aria-label="Choose your pathway" sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
         {options.map((p) => (
-          <Button key={p} variant="outlined" role="radio" aria-checked={false} onClick={() => { setChoosing(false); update({ pathway: p, focus: [], checkInOpener: undefined }); }}>{PATHWAY_NAMES[p]}</Button>
+          <button type="button" className="gf-btn gf-btn--outline" key={p} role="radio" aria-checked={false} onClick={() => { setChoosing(false); update({ pathway: p, focus: [], checkInOpener: undefined }); }}>{PATHWAY_NAMES[p]}</button>
         ))}
       </Box>
     ) : (
@@ -144,8 +144,8 @@ export default function Onboarding() {
     );
     primary = tied ? null : (
       <>
-        <Button variant="contained" onClick={() => { update({ pathway }); go(1); }}>This feels right</Button>
-        <Button variant="plain" onClick={() => setChoosing(true)}>Choose a different pathway</Button>
+        <Button onClick={() => { update({ pathway }); go(1); }}>This feels right</Button>
+        <Button variant="ghost" onClick={() => setChoosing(true)}>Choose a different pathway</Button>
       </>
     );
   } else if (step.kind === "pathway") {
@@ -165,7 +165,7 @@ export default function Onboarding() {
         <Typography level="body-xs" color="neutral">These choices shape optional prompts. Your pathway’s modules are enabled by default and can be managed in Profile settings.</Typography>
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
           {PATHWAY_FOCUS[p].map((c) => (
-            <Button key={c.key} variant={draft.focus.includes(c.key) ? "contained" : "outlined"} aria-pressed={draft.focus.includes(c.key)}
+            <Button key={c.key} variant={draft.focus.includes(c.key) ? "solid" : "outline"} pressed={draft.focus.includes(c.key)}
               onClick={() => update({ focus: toggleFocus(p, draft.focus, c.key) })}>{c.label}</Button>
           ))}
         </Box>
@@ -174,15 +174,15 @@ export default function Onboarding() {
             <Typography className="aura-eyebrow" level="body-xs">Start each check-in with</Typography>
             <Box role="radiogroup" aria-label="Check-in opener" sx={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 1 }}>
               {CHECK_IN_OPENERS.map((o) => (
-                <Button key={o.key} role="radio" aria-checked={draft.checkInOpener === o.key} variant={draft.checkInOpener === o.key ? "contained" : "outlined"}
-                  onClick={() => update({ checkInOpener: o.key })}>{o.label}</Button>
+                <button type="button" key={o.key} role="radio" aria-checked={draft.checkInOpener === o.key} className={draft.checkInOpener === o.key ? "gf-btn" : "gf-btn gf-btn--outline"}
+                  onClick={() => update({ checkInOpener: o.key })}>{o.label}</button>
               ))}
             </Box>
           </>
         )}
       </Box>
     );
-    primary = <Button variant="contained" onClick={() => go(1)}>Continue</Button>;
+    primary = <Button onClick={() => go(1)}>Continue</Button>;
   } else if (step.kind === "faith-framework") {
     eyebrow = "Faith & Religion · optional";
     heading = "Which belief framework would you like to use?";
@@ -196,12 +196,12 @@ export default function Onboarding() {
       </Sheet>)}
       <Typography level="body-xs" color="neutral">“Another tradition,” “My own wording,” and “Neutral reflection” don’t select a sacred text.</Typography>
     </Box>;
-    primary = <><Button variant="contained" onClick={() => go(1)}>Continue</Button><Button variant="plain" onClick={() => { update({ faithTradition: undefined }); go(1); }}>Skip for now</Button></>;
+    primary = <><Button onClick={() => go(1)}>Continue</Button><Button variant="ghost" onClick={() => { update({ faithTradition: undefined }); go(1); }}>Skip for now</Button></>;
   } else {
     eyebrow = "Gentle reminders";
     heading = "You're all set";
     sub = "One nudge a day, no streaks, no guilt. You can turn on reminders any time in Settings.";
-    primary = <Button variant="contained" onClick={() => finish()} disabled={completionBlocked}>Enter my space</Button>;
+    primary = <Button onClick={() => finish()} disabled={completionBlocked}>Enter my space</Button>;
   }
 
   const progress = step.kind === "question" ? (step.number / 5) * 100 : undefined;
@@ -210,14 +210,14 @@ export default function Onboarding() {
     <Box sx={{ width: "100%", maxWidth: 1280, mx: "auto", minWidth: 0, boxSizing: "border-box", minHeight: "100dvh", display: "flex", flexDirection: "column", px: { xs: 2, md: 4 } }}>
       {/* Slim top bar replaces the app header while onboarding: Back, quiz progress, Skip. */}
       <Box sx={{ display: "flex", alignItems: "center", gap: 2, pt: "calc(12px + env(safe-area-inset-top, 0px))", pb: 1.5 }}>
-        <Button variant="outlined" aria-label="Back" onClick={() => go(-1)} disabled={draft.stepIndex === 0} sx={{ minWidth: 44 }}>‹</Button>
+        <Button variant="outline" label="Back" onClick={() => go(-1)} disabled={draft.stepIndex === 0}>‹</Button>
         {progress !== undefined
           ? <LinearProgress determinate value={progress} aria-label="Quiz progress" sx={{ flexGrow: 1 }} />
           : <Box sx={{ flexGrow: 1 }} />}
         {/* The full-screen route shares the same mode control as the app header. */}
         <ThemeModeToggle disabled={isLoading} />
         {step.kind !== "reminder"
-          ? <Button variant="text" disabled={completionBlocked} onClick={() => (step.kind === "question" ? finish(true) : go(1))} sx={{ minHeight: 44 }}>Skip</Button>
+          ? <Button variant="ghost" disabled={completionBlocked} onClick={() => (step.kind === "question" ? finish(true) : go(1))}>Skip</Button>
           : <Box sx={{ width: 44 }} />}
       </Box>
 

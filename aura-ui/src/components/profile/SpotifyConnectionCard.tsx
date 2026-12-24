@@ -5,7 +5,7 @@ import Stack from "@mui/joy/Stack";
 import Typography from "@mui/joy/Typography";
 import LinkOff from "@mui/icons-material/LinkOff";
 import CircularProgress from "@mui/joy/CircularProgress";
-import { AuraButton as Button } from "@/components/ui/AuraButton";
+import { Button } from "@gemsforge/ui";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -201,7 +201,7 @@ export default function SpotifyConnectionCard() {
           <Box role="img" aria-label="Spotify" className="spotify-mark" sx={{ color: "#1DB954", display: "inline-flex" }}><svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm4.59 14.42a.75.75 0 0 1-1.03.25c-2.82-1.72-6.37-2.11-10.55-1.16a.75.75 0 1 1-.33-1.46c4.58-1.05 8.51-.59 11.66 1.34.35.22.46.68.25 1.03Zm1.47-3.27a.94.94 0 0 1-1.29.31c-3.23-1.98-8.15-2.55-11.97-1.4a.94.94 0 1 1-.54-1.8c4.36-1.32 9.78-.68 13.49 1.6.44.27.58.85.31 1.29Zm.13-3.4c-3.87-2.3-10.26-2.52-13.96-1.39a1.12 1.12 0 1 1-.65-2.14c4.25-1.29 11.3-1.04 15.76 1.61a1.12 1.12 0 0 1-1.15 1.92Z" /></svg></Box>
           <Box><Typography level="title-md">Bring music into your day</Typography><Typography level="body-sm" color="neutral">Connect Spotify to see what’s playing and find your playlists here.</Typography></Box>
         </Stack>
-        <Box><Button size="sm" variant="solid" loading={startState.isLoading} disabled={!configured || !userId} onClick={connect}>Connect Spotify</Button></Box>
+        <Box><Button loading={startState.isLoading} disabled={!configured || !userId} onClick={connect}>Connect Spotify</Button></Box>
       </Stack> : <Stack direction="row" flexWrap="wrap" alignItems="center" gap={1.5} sx={{ pr: 5 }}>
         <Stack direction="row" alignItems="center" gap={1}>
           <Box role="img" aria-label="Spotify" className="spotify-mark" sx={{ color: "#1DB954", display: "inline-flex" }}><svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm4.59 14.42a.75.75 0 0 1-1.03.25c-2.82-1.72-6.37-2.11-10.55-1.16a.75.75 0 1 1-.33-1.46c4.58-1.05 8.51-.59 11.66 1.34.35.22.46.68.25 1.03Zm1.47-3.27a.94.94 0 0 1-1.29.31c-3.23-1.98-8.15-2.55-11.97-1.4a.94.94 0 1 1-.54-1.8c4.36-1.32 9.78-.68 13.49 1.6.44.27.58.85.31 1.29Zm.13-3.4c-3.87-2.3-10.26-2.52-13.96-1.39a1.12 1.12 0 1 1-.65-2.14c4.25-1.29 11.3-1.04 15.76 1.61a1.12 1.12 0 0 1-1.15 1.92Z" /></svg></Box>
@@ -224,7 +224,7 @@ export default function SpotifyConnectionCard() {
       {connection.isFetching && !connection.data && <Typography role="status" level="body-sm" sx={{ mt: 2 }}>Checking Spotify connection…</Typography>}
       {connection.isError && <Box sx={{ mt: 2 }}>
         <Typography role="alert" level="body-sm" color="danger">We couldn’t check your Spotify connection.</Typography>
-        <Button variant="plain" loading={connection.isFetching} onClick={() => connection.refetch()}>Retry connection</Button>
+        <Button variant="ghost" loading={connection.isFetching} onClick={() => connection.refetch()}>Retry connection</Button>
       </Box>}
       {!configured && <Typography level="body-sm" sx={{ mt: 2 }}>Spotify isn’t available yet. Please try again later.</Typography>}
 
@@ -236,7 +236,7 @@ export default function SpotifyConnectionCard() {
               <Typography level="body-xs" color="neutral" sx={{ mb: 0.5 }}>Now playing</Typography>
               {playback.isError && <Box>
                 <Typography role="alert" level="body-sm" color="danger">{errorMessage(playback.error, "We couldn’t load what’s playing.")}</Typography>
-                <Button variant="plain" loading={playback.isFetching} onClick={() => playback.refetch()}>Retry playback</Button>
+                <Button variant="ghost" loading={playback.isFetching} onClick={() => playback.refetch()}>Retry playback</Button>
               </Box>}
               {track ? <>
                 <Typography level="body-xs" color="neutral">{track.isPlaying ? "Playing" : "Paused"}</Typography>
@@ -252,13 +252,13 @@ export default function SpotifyConnectionCard() {
           <Typography level="title-sm" component="h3" sx={{ mb: 1 }}>Your playlists</Typography>
           {playlists.isError && <Box>
             <Typography role="alert" level="body-sm" color="danger">{errorMessage(playlists.error, "We couldn’t refresh your playlists.")}</Typography>
-            <Button variant="plain" loading={playlists.isFetching} onClick={() => playlists.refetch()}>Retry playlists</Button>
+            <Button variant="ghost" loading={playlists.isFetching} onClick={() => playlists.refetch()}>Retry playlists</Button>
           </Box>}
           {playlists.isFetching && !items.length && <Typography role="status" level="body-sm">Loading your playlists…</Typography>}
           {!playlists.isFetching && !playlists.isError && !items.length && <Typography level="body-sm" color="neutral">No playlists to show yet.</Typography>}
           {morePlaylistsError && <Box>
             <Typography role="alert" level="body-sm" color="danger">{errorMessage(morePlaylists.error, "We couldn’t load more playlists.")}</Typography>
-            <Button variant="plain" loading={morePlaylists.isFetching} onClick={() => void loadMorePlaylists(nextPlaylistOffset)}>Retry loading playlists</Button>
+            <Button variant="ghost" loading={morePlaylists.isFetching} onClick={() => void loadMorePlaylists(nextPlaylistOffset)}>Retry loading playlists</Button>
           </Box>}
           {/* Compact playlist covers leave more of the shelf visible while native scrolling reveals the rest. */}
           {!!items.length && <Box component="ul" aria-label="Spotify playlists" className="spotify-playlist-shelf" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", gap: 0, overflowX: "auto", overscrollBehaviorX: "contain", scrollSnapType: "x mandatory", scrollBehavior: "smooth", scrollbarWidth: "thin", "@media (prefers-reduced-motion: reduce)": { scrollBehavior: "auto" } }}>
@@ -284,15 +284,14 @@ export default function SpotifyConnectionCard() {
               <Typography level="body-xs" title={playlist.name} sx={{ mt: 0.5, minWidth: 0, px: 0.25, fontWeight: 500, textAlign: "center", overflowWrap: "anywhere", display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden" }}>{playlist.name}</Typography>
             </Sheet></Box>)}
           </Box>}
-          {hasMorePlaylists && <Button
-            variant="plain"
+          {hasMorePlaylists && <Button variant="ghost"
             loading={morePlaylists.isFetching}
             disabled={morePlaylists.isFetching}
             onClick={() => void loadMorePlaylists(nextPlaylistOffset)}
           >Load more playlists</Button>}
         </Box>
       </Stack>}
-      {connected && (metadataError || failedAction) && <Box sx={{ mt: 2 }}><Button variant="soft" loading={startState.isLoading} disabled={buttonBusy} onClick={connect}>Reconnect Spotify</Button></Box>}
+      {connected && (metadataError || failedAction) && <Box sx={{ mt: 2 }}><Button variant="outline" tone="neutral" loading={startState.isLoading} disabled={buttonBusy} onClick={connect}>Reconnect Spotify</Button></Box>}
     </Sheet>
   );
 }

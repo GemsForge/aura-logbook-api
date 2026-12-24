@@ -1,7 +1,7 @@
 import Box from "@mui/joy/Box";
 import Checkbox from "@mui/joy/Checkbox";
 import Typography from "@mui/joy/Typography";
-import { AuraButton as Button } from "@/components/ui/AuraButton";
+import { Button } from "@gemsforge/ui";
 import ShuffleRounded from "@mui/icons-material/ShuffleRounded";
 import AddPhotoAlternateOutlined from "@mui/icons-material/AddPhotoAlternateOutlined";
 import IconButton from "@mui/joy/IconButton";
@@ -298,9 +298,9 @@ export default function MoodEntryFormFields({ entry, journalDate, journalOccurre
       )}
       {/* On phones Save stays pinned above the tab bar; on desktop the short form keeps it in reach. */}
       {showSubmitButton && (
-        <Button type="submit" variant="contained" disabled={isSubmitting} sx={{ alignSelf: { xs: "stretch", sm: "flex-end" }, minWidth: 88, minHeight: 40, px: 1.5, py: .5, position: { xs: "sticky", md: "static" }, bottom: "calc(92px + env(safe-area-inset-bottom, 0px))", zIndex: 4, boxShadow: "none", borderRadius: "sm", ml: "auto" }}>
+        <Box component={Button} type="submit" loading={isSubmitting} sx={{ alignSelf: { xs: "stretch", sm: "flex-end" }, position: { xs: "sticky", md: "static" }, bottom: "calc(92px + env(safe-area-inset-bottom, 0px))", zIndex: 4, ml: "auto" }}>
           {submitLabel ?? (entry ? "Update Entry" : "Submit Entry")}
-        </Button>
+        </Box>
       )}
       </Box>
       </Sheet>

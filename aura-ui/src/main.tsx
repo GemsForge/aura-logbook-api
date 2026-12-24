@@ -23,6 +23,10 @@ import { LocalizationProvider } from "@mui/x-date-pickers";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { ToastProvider } from "./hooks/useToast";
 import { useCurrentUserQuery } from "./store/hooks/useCurrentUserQuery";
+import "@fontsource/cormorant-garamond/latin-400.css";
+import "@fontsource/cormorant-garamond/latin-500.css";
+import "@fontsource/cormorant-garamond/latin-600.css";
+import "@fontsource/cormorant-garamond/latin-700.css";
 import "./index.css";
 import { useAppSelector } from "./store/hooks";
 import { selectCurrentUser } from "./store/slices/authSlice";
@@ -30,7 +34,7 @@ import { selectInterfaceTheme, selectInterfaceMode } from "./store/slices/uiSlic
 import { AuraTokensStyle } from "./components/aura/AuraTokensStyle";
 import { useGetReferenceDataQuery } from "./store/referenceDataApi";
 import { hasUsableReferenceData } from "./theme/referenceDataValidation";
-import { installThemeTokenVariables } from "./theme";
+import { applyLibraryTheme, installThemeTokenVariables } from "./theme";
 import SpotifyOAuthReturnPage from "./features/spotify/SpotifyOAuthReturnPage";
 import { notifySpotifyOAuthOpener, readSpotifyOAuthResult } from "./features/spotify/spotifyOAuthCallback";
 import { developerToolbarEnabled } from "./components/dev/developerToolbarConfig";
@@ -40,7 +44,7 @@ const AuraDevConsole = developerToolbarEnabled
   ? lazy(() => import("./components/dev/AuraDevConsole").then(module => ({ default: module.AuraDevConsole })))
   : null;
 
-/** Joy draws the app; Material supplies only the page baseline, the date pickers and AuraModal. Redux keeps both aligned; Joy’s render cache never overrides the account preference. */
+/** Joy draws the app; Material supplies only the page baseline and the date pickers; @gemsforge/ui supplies buttons, text fields, dialogs and stats. Redux keeps both aligned; Joy’s render cache never overrides the account preference. */
 function ModeBridge({ mode, children }: { mode: InterfaceMode; children: ReactNode }) {
   const { setMode } = useColorScheme();
   useLayoutEffect(() => { setMode(mode); }, [mode, setMode]);
@@ -63,6 +67,8 @@ function ThemedApp() {
   useLayoutEffect(() => {
     if (referenceData) installThemeTokenVariables(referenceData.themeTokens, referenceData.auras);
   }, [referenceData]);
+  // Library components read their palette from the page attributes, so they follow the same choice.
+  useLayoutEffect(() => applyLibraryTheme(interfaceTheme, interfaceMode), [interfaceTheme, interfaceMode]);
   const referenceDataValid = referenceData ? hasUsableReferenceData(referenceData) : false;
 
   const theme = useMemo(

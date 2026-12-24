@@ -12,7 +12,7 @@ import MusicNoteOutlined from "@mui/icons-material/MusicNoteOutlined";
 import CloudOutlined from "@mui/icons-material/CloudOutlined";
 import WbSunnyOutlined from "@mui/icons-material/WbSunnyOutlined";
 import dayjs from "dayjs";
-import { AuraButton as Button } from "@/components/ui/AuraButton";
+import { Button } from "@gemsforge/ui";
 import { MoodApi } from "@/api/MoodApi";
 import { MoodMediaApi, type MoodMediaAttachment } from "@/api/MoodMediaApi";
 import type { MoodEntry } from "@/features/mood/models/schema";
@@ -55,9 +55,9 @@ export default function ReflectionRead() {
   const entry = index >= 0 ? entries![index] : null;
   useEffect(() => { headingRef.current?.focus(); }, [entry?.id]);
 
-  if (failed) return <Box role="alert" sx={{ maxWidth: 640, mx: "auto", py: 6 }}><Typography color="danger">We couldn’t load this reflection.</Typography><Button onClick={() => void load()}>Try again</Button></Box>;
+  if (failed) return <Box role="alert" sx={{ maxWidth: 640, mx: "auto", py: 6 }}><Typography color="danger">We couldn’t load this reflection.</Typography><Button variant="ghost" onClick={() => void load()}>Try again</Button></Box>;
   if (!entries) return <Typography role="status" sx={{ py: 6, textAlign: "center" }}>Opening your reflection…</Typography>;
-  if (!entry) return <Box sx={{ maxWidth: 640, mx: "auto", py: 6 }}><Typography level="h2">This reflection isn’t here anymore.</Typography><Button onClick={() => navigate("/history")} sx={{ mt: 2 }}>Back to Reflections</Button></Box>;
+  if (!entry) return <Box sx={{ maxWidth: 640, mx: "auto", py: 6 }}><Typography level="h2">This reflection isn’t here anymore.</Typography><Button variant="ghost" onClick={() => navigate("/history")} style={{ marginTop: 16 }}>Back to Reflections</Button></Box>;
 
   const earlier = entries[index - 1];
   const later = entries[index + 1];
@@ -76,10 +76,10 @@ export default function ReflectionRead() {
   return (
     <Box className="signed-in-content" sx={{ maxWidth: 1000, mx: "auto" }}>
       <Box component="nav" aria-label="Reflection navigation" sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
-        <Button onClick={() => navigate(backTo)} variant="outlined" size="small" startIcon={<ArrowBack />}>Reflections</Button>
+        <Button variant="outline" onClick={() => navigate(backTo)} startIcon={<ArrowBack />}>Reflections</Button>
         <Box sx={{ display: "flex", gap: .75 }}>
-          <Button onClick={() => earlier && navigate(`/history/${earlier.id}`)} variant="outlined" size="small" startIcon={<ChevronLeft />} disabled={!earlier} aria-label={earlier ? `Earlier reflection, ${dayjs(earlier.date).format("MMMM D")}` : "No earlier reflection"}>Earlier</Button>
-          <Button onClick={() => later && navigate(`/history/${later.id}`)} variant="outlined" size="small" endIcon={<ChevronRight />} disabled={!later} aria-label={later ? `Later reflection, ${dayjs(later.date).format("MMMM D")}` : "No later reflection"}>Later</Button>
+          <Button variant="outline" onClick={() => earlier && navigate(`/history/${earlier.id}`)} startIcon={<ChevronLeft />} disabled={!earlier} label={earlier ? `Earlier reflection, ${dayjs(earlier.date).format("MMMM D")}` : "No earlier reflection"}>Earlier</Button>
+          <Button variant="outline" onClick={() => later && navigate(`/history/${later.id}`)} endIcon={<ChevronRight />} disabled={!later} label={later ? `Later reflection, ${dayjs(later.date).format("MMMM D")}` : "No later reflection"}>Later</Button>
         </Box>
       </Box>
 
@@ -121,8 +121,8 @@ export default function ReflectionRead() {
         <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, flexWrap: "wrap", mt: 4, pt: 2, borderTop: "1px solid var(--al-theme-border)" }}>
           <Typography level="body-xs" color="neutral">{entry.createdAt ? `Saved ${dayjs(entry.createdAt).format("MMM D, h:mm A")}` : ""}</Typography>
           <Box sx={{ display: "flex", gap: .75 }}>
-            <Button variant="outlined" size="small" startIcon={<EditOutlined />} onClick={() => setEditing(true)}>Edit</Button>
-            <Button variant="outlined" size="small" startIcon={<DeleteOutline />} onClick={() => setDeleting(true)}>Delete</Button>
+            <Button variant="outline" startIcon={<EditOutlined />} onClick={() => setEditing(true)}>Edit</Button>
+            <Button variant="outline" startIcon={<DeleteOutline />} onClick={() => setDeleting(true)}>Delete</Button>
           </Box>
         </Box>
       </Box>

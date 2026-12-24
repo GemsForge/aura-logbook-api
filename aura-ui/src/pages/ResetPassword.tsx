@@ -1,12 +1,11 @@
 // Step 2 of account recovery (#329): choose a new password from the emailed link.
 import { yupResolver } from "@hookform/resolvers/yup";
 import Box from "@mui/joy/Box";
-import CircularProgress from "@mui/joy/CircularProgress";
 import Link from "@mui/joy/Link";
 import Sheet from "@mui/joy/Sheet";
 import Typography from "@mui/joy/Typography";
-import { AuraButton as Button } from "@/components/ui/AuraButton";
-import { AuraInput as TextField } from "@/components/ui/AuraInput";
+import { Button } from "@gemsforge/ui";
+import { FormTextField } from "@/components/form/FormTextField";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useSearchParams } from "react-router-dom";
@@ -31,11 +30,13 @@ export default function ResetPassword() {
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(token ? null : INVALID_RESET_LINK);
   const successRef = useRef<HTMLParagraphElement>(null);
-  const { register, handleSubmit, formState: { errors } } = useForm<ResetPasswordFormData>({
+  const { control, handleSubmit } = useForm<ResetPasswordFormData>({
     resolver: yupResolver(resetPasswordSchema),
   });
 
   const onSubmit = async ({ password }: ResetPasswordFormData) => {
+    // Enter in a field can still submit while the button is pending.
+    if (loading) return;
     setLoading(true);
     setError(null);
     try {
@@ -74,14 +75,9 @@ export default function ResetPassword() {
             {error && <Typography role="alert" color="danger" level="body-sm" sx={{ mb: 1 }}>{error}</Typography>}
             {token ? (
               <form onSubmit={handleSubmit(onSubmit)} noValidate>
-                <TextField label="New password" type="password" fullWidth margin="normal" {...register("password")}
-                  error={!!errors.password} helperText={errors.password?.message} />
-                <TextField label="Confirm new password" type="password" fullWidth margin="normal" {...register("confirmPassword")}
-                  error={!!errors.confirmPassword} helperText={errors.confirmPassword?.message} />
-                {/* Keep the disabled action named when its visible label becomes a spinner. */}
-                <Button type="submit" variant="contained" color="primary" fullWidth sx={{ mt: 2, minHeight: 48 }} disabled={loading} aria-label={loading ? "Resetting password" : undefined}>
-                  {loading ? <CircularProgress size="md" /> : "Reset password"}
-                </Button>
+                <FormTextField control={control} name="password" label="New password" kind="password" autoComplete="new-password" />
+                <FormTextField control={control} name="confirmPassword" label="Confirm new password" kind="password" autoComplete="new-password" />
+                <Button type="submit" size="lg" fullWidth loading={loading}>Reset password</Button>
               </form>
             ) : null}
             <Typography level="body-sm" sx={{ mt: 2 }}>

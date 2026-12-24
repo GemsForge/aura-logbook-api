@@ -3,12 +3,11 @@ import { hydrateUserSession } from "@/api/hydrateUserSession";
 import { useAppDispatch } from "@/store/hooks";
 import { yupResolver } from "@hookform/resolvers/yup";
 import Box from "@mui/joy/Box";
-import CircularProgress from "@mui/joy/CircularProgress";
 import Link from "@mui/joy/Link";
 import Typography from "@mui/joy/Typography";
 import Sheet from "@mui/joy/Sheet";
-import { AuraButton as Button } from "@/components/ui/AuraButton";
-import { AuraInput as TextField } from "@/components/ui/AuraInput";
+import { Button } from "@gemsforge/ui";
+import { FormTextField } from "@/components/form/FormTextField";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
@@ -30,14 +29,15 @@ export function LoginForm({ showTitle }: LoginFormProps) {
   const [loading, setLoading] = useState(false);
 
   const {
-    register,
+    control,
     handleSubmit,
-    formState: { errors },
   } = useForm<LoginFormData>({
     resolver: yupResolver(loginSchema),
   });
 
   const onSubmit = async (data: LoginFormData) => {
+    // Enter in a field can still submit while the button is pending.
+    if (loading) return;
     setLoading(true);
     try {
       const { token } = await AuthApi.login(data);
@@ -80,35 +80,11 @@ export function LoginForm({ showTitle }: LoginFormProps) {
         </Box>
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate>
-          <TextField
-            label="Email"
-            type="email"
-            fullWidth
-            margin="normal"
-            {...register("email")}
-            error={!!errors.email}
-            helperText={errors.email?.message}
-          />
+          <FormTextField control={control} name="email" label="Email" kind="email" />
 
-          <TextField
-            label="Password"
-            type="password"
-            fullWidth
-            margin="normal"
-            {...register("password")}
-            error={!!errors.password}
-            helperText={errors.password?.message}
-          />
+          <FormTextField control={control} name="password" label="Password" kind="password" autoComplete="current-password" />
 
-          <Button
-            type="submit"
-            variant="contained"
-            color="primary"
-            fullWidth
-            sx={{ mt: 2, minHeight: 48 }}
-            disabled={loading}>
-            {loading ? <CircularProgress size="md" /> : "Login"}
-          </Button>
+          <Button type="submit" size="lg" fullWidth loading={loading}>Login</Button>
         </form>
 
         {/* Token-based recovery (#329); hidden wherever the API has no email sender. */}

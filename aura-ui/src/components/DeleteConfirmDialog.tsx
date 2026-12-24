@@ -1,7 +1,6 @@
 import type { MoodEntry } from "@/features/mood/models/schema";
 import Typography from "@mui/joy/Typography";
-import { AuraModal } from "./ui/AuraModal";
-import { AuraButton as Button } from "./ui/AuraButton";
+import { Button, Dialog } from "@gemsforge/ui";
 
 
 export default function DeleteConfirmDialog({
@@ -13,17 +12,17 @@ export default function DeleteConfirmDialog({
   onConfirm: () => void;
 }) {
   return (
-    <AuraModal
+    <Dialog
       open
       onClose={onClose}
       title="Confirm Deletion"
-      size="sm"
-      color="danger"
-      variant="outlined"
+      width="sm"
+      tone="danger"
+      role="alertdialog"
       actions={
         <>
-          <Button onClick={onClose}>Cancel</Button>
-          <Button onClick={onConfirm} color="error" variant="contained">
+          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button tone="danger" onClick={onConfirm}>
             Delete
           </Button>
         </>
@@ -32,6 +31,6 @@ export default function DeleteConfirmDialog({
           Are you sure you want to delete this mood entry? This action cannot be
           undone.
         </Typography>
-    </AuraModal>
+    </Dialog>
   );
 }

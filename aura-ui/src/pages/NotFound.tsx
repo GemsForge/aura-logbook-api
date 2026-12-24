@@ -1,6 +1,6 @@
 import Box from "@mui/joy/Box";
 import Typography from "@mui/joy/Typography";
-import { AuraButton as Button } from "@/components/ui/AuraButton";
+import { Button } from "@gemsforge/ui";
 
 /** Gives an unknown route the same welcoming shell and a working recovery action. */
 export default function NotFound() {
@@ -8,6 +8,6 @@ export default function NotFound() {
     <Typography className="aura-eyebrow" color="neutral">A little off the path / 404</Typography>
     <Typography level="h1" className="aura-page-heading" sx={{ my: 3 }}>Room to begin again.</Typography>
     <Typography level="body-lg" color="neutral" sx={{ mb: 3 }}>This page isn’t here. Your logbook still is.</Typography>
-    <Button component="a" href="/" variant="solid">Find your way home ↗</Button>
+    <Button href="/">Find your way home ↗</Button>
   </Box>;
 }

@@ -7,7 +7,7 @@ import ChevronRight from "@mui/icons-material/ChevronRight";
 import MusicNoteOutlined from "@mui/icons-material/MusicNoteOutlined";
 import CloudOutlined from "@mui/icons-material/CloudOutlined";
 import WbSunnyOutlined from "@mui/icons-material/WbSunnyOutlined";
-import { AuraModal } from "@/components/ui/AuraModal";
+import { Dialog } from "@gemsforge/ui";
 import PhotoNavigationControls from "@/components/history/PhotoNavigationControls";
 import { usePhotoViewerNavigation } from "@/components/history/photoViewerNavigation";
 import { MoodMediaApi, type MoodMediaAttachment } from "@/api/MoodMediaApi";
@@ -171,18 +171,17 @@ export function PhotoViewer({ entryId, photos, photo, onPhotoChange, onClose }: 
   const navigation = usePhotoViewerNavigation({ active: true, index, count: photos.length, onNavigate: navigate });
   const url = usePrivateImage(entryId, photo.id);
   return (
-    <AuraModal
+    <Dialog
       open
       onClose={onClose}
       title="Photo"
-      fullScreenBelow="sm"
+      className="aura-dialog--phone-full aura-dialog--center-actions"
       actions={<PhotoNavigationControls index={index} count={photos.length} onNavigate={navigate} />}
-      actionsSx={{ justifyContent: "center" }}
     >
       <Box onTouchStart={navigation.onTouchStart} onTouchEnd={navigation.onTouchEnd} sx={{ touchAction: "pan-y" }}>
         {url ? <Box component="img" src={url} alt={photo.fileName} sx={{ display: "block", maxWidth: "100%", maxHeight: { xs: "min(45vh, 440px)", sm: "min(50vh, 560px)" }, mx: "auto", objectFit: "contain", borderRadius: "md" }} />
           : <Typography role="status" level="body-sm">Loading photo…</Typography>}
       </Box>
-    </AuraModal>
+    </Dialog>
   );
 }

@@ -1,6 +1,6 @@
 import Box from "@mui/joy/Box";
 import Typography from "@mui/joy/Typography";
-import { AuraButton as Button } from "@/components/ui/AuraButton";
+import { Button } from "@gemsforge/ui";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import type { RootState } from "../store/store";
@@ -56,11 +56,11 @@ export default function HomePage() {
             Pair your mood with a color. Watch the patterns appear.
           </Typography>
           <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1.5, mt: 3 }}>
-            <Button variant="contained" onClick={handleStart} sx={{ minHeight: 48, px: 3 }}>
+            <Button size="lg" onClick={handleStart}>
               {isAuthenticated ? "Open your logbook" : "Start your logbook"}
             </Button>
             {!isAuthenticated && (
-              <Button variant="plain" color="neutral" onClick={() => navigate("/login")} sx={{ minHeight: 48, px: 2 }}>
+              <Button variant="ghost" tone="neutral" size="lg" onClick={() => navigate("/login")}>
                 Log in
               </Button>
             )}

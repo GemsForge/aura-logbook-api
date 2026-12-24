@@ -38,7 +38,8 @@ export function AuraTokensStyle({ interfaceTheme, interfaceMode, enabled }: Prop
           // #347: the orb breathes faster when the aura is strong.
           "--aura-breath": `${breathSeconds(aura.strength)}s`,
         },
-        // Primary buttons take the aura accent; text color is the contrast-checked on-accent.
+        // Primary buttons take the aura accent; text color is the contrast-checked on-accent. Joy buttons are
+        // matched by class; library buttons read the same pair through their own tokens.
         ".MuiButton-variantSolid.MuiButton-colorPrimary:not(:disabled)": {
           backgroundColor: "var(--aura-button)",
           color: "var(--aura-on-button)",
@@ -46,6 +47,11 @@ export function AuraTokensStyle({ interfaceTheme, interfaceMode, enabled }: Prop
         ".MuiButton-variantSolid.MuiButton-colorPrimary:not(:disabled):hover": {
           backgroundColor: "var(--aura-button)",
           filter: "brightness(1.08)",
+        },
+        ".gf-btn": {
+          "--accent": "var(--aura-button)",
+          "--accent-hover": "color-mix(in srgb, var(--aura-button) 92%, var(--aura-on-button))",
+          "--on-accent": "var(--aura-on-button)",
         },
       }}
     />

@@ -9,7 +9,7 @@ import RadioGroup from "@mui/joy/RadioGroup";
 import Sheet from "@mui/joy/Sheet";
 import Switch from "@mui/joy/Switch";
 import Typography from "@mui/joy/Typography";
-import { AuraInput } from "@/components/ui/AuraInput";
+import { Field } from "@gemsforge/ui";
 import { BirthplaceSelect } from "./profile/BirthplaceSelect";
 import type { Control, FieldErrors, FieldValues, Path } from "react-hook-form";
 import { Controller, useWatch, type UseFormSetValue } from "react-hook-form";
@@ -97,7 +97,9 @@ function BirthDetailsFields<TForm extends FieldValues & PathwayField>({ control,
     return <Sheet variant="soft" sx={{ mt: 1, p: 1.25, borderRadius: "md" }}>
       <Checkbox size="sm" checked={save} onChange={(event) => field.onChange({ ...preferences, saveBirthDetails: event.target.checked, birthTime: event.target.checked ? preferences.birthTime : "", birthPlace: event.target.checked ? preferences.birthPlace : "" })} label="Save optional birth details" />
       {save && <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1, mt: .5 }}>
-        <AuraInput size="sm" label="Birth time" type="time" value={preferences.birthTime ?? ""} onChange={(event) => field.onChange({ ...preferences, birthTime: event.target.value })} error={!!errors?.birthTime} helperText={errors?.birthTime?.message} />
+        <Field label="Birth time" error={errors?.birthTime?.message}>
+          <input className="gf-input" type="time" value={preferences.birthTime ?? ""} onChange={(event) => field.onChange({ ...preferences, birthTime: event.target.value })} />
+        </Field>
         <BirthplaceSelect value={preferences.birthPlace ?? ""} onChange={(birthPlace) => field.onChange({ ...preferences, birthPlace })} error={errors?.birthPlace?.message} />
       </Box>}
       <FormHelperText sx={{ "--FormHelperText-margin": "0px", mt: 1 }}>Choose your country, state or region, then city. Used only for your chart.</FormHelperText>

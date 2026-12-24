@@ -8,7 +8,7 @@ import MusicNoteOutlined from "@mui/icons-material/MusicNoteOutlined";
 import PhotoOutlined from "@mui/icons-material/PhotoOutlined";
 import BedtimeOutlined from "@mui/icons-material/BedtimeOutlined";
 import { ThemeBanner } from "@/components/ui/ThemeBanner";
-import StatCard from "@/components/ui/StatCard";
+import { TintedStat } from "@/components/ui/TintedStat";
 import AuraRibbon from "@/components/insights/AuraRibbon";
 import {
   averageEnergy, checkInDays, energyFactors, entriesInRange, moodCounts, periodRange, previousRange, ribbonPoints,
@@ -83,13 +83,13 @@ export default function Insights() {
         </Sheet>
       ) : (
         <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(3, minmax(0, 1fr))" } }}>
-          {/* Stat row: average energy replaces top mood here (Reflections already shows top mood); all three share StatCard. */}
+          {/* Stat row: average energy replaces top mood here (Reflections already shows top mood); all three share the library StatTile. */}
           <Box sx={{ gridColumn: { xs: "1 / -1", sm: "auto" }, minWidth: 0 }}>
-            <StatCard label="Average energy" value={energy !== null ? energy.toFixed(1) : "—"} unit={energy !== null ? "/ 5" : undefined} tone={energy !== null ? "#c8ecc0" : undefined}
-              caption={energy === null ? `No check-ins this ${PERIOD_WORD[period]} yet` : previousEnergy !== null ? `${formatDelta(energy - previousEnergy)} vs last ${PERIOD_WORD[period]}` : undefined} />
+            <TintedStat label="Average energy" value={energy !== null ? <>{energy.toFixed(1)} <small>/ 5</small></> : "—"} tint={energy !== null ? "#c8ecc0" : undefined}
+              note={energy === null ? `No check-ins this ${PERIOD_WORD[period]} yet` : previousEnergy !== null ? `${formatDelta(energy - previousEnergy)} vs last ${PERIOD_WORD[period]}` : undefined} />
           </Box>
-          <StatCard label="Streak" value={`${streak} ${streak === 1 ? "day" : "days"}`} caption={streak > 0 ? "in a row" : "Starts with your next check-in"} />
-          <StatCard label="Check-ins" value={`${days} of ${range.elapsedDays}`} caption="days" />
+          <TintedStat label="Streak" value={`${streak} ${streak === 1 ? "day" : "days"}`} note={streak > 0 ? "in a row" : "Starts with your next check-in"} />
+          <TintedStat label="Check-ins" value={`${days} of ${range.elapsedDays}`} note="days" />
 
           <Sheet component="section" aria-labelledby="ribbon-title" className="aura-panel" sx={{ gridColumn: "1 / -1", p: 2 }}>
             <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", mb: 1 }}>
