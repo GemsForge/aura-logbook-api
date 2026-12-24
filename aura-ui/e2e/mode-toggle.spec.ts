@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { testReferenceData } from "../src/test/referenceDataFixtures";
+import { emptyAuraSeasons } from "./apiStubs";
 import { mkdirSync } from "node:fs";
 
 const families = ["Aurora", "Earth", "Ocean", "Sunset", "Amethyst", "Midnight"];
@@ -30,7 +31,8 @@ async function api(page: Page, family = "Ocean", signedIn = true, onboardingComp
       const completion = route.request().postDataJSON(); completions.push(completion);
       await completionGate;
       user = { ...user, selectedPathway: completion.selectedPathway, onboardingCompleted: true }; body = user;
-    } else if (path.includes("/dashboard/summary")) body = { totalEntries: 0, currentStreak: 0 };
+    } else if (path.endsWith("/aura/seasons")) body = emptyAuraSeasons;
+    else if (path.includes("/dashboard/summary")) body = { totalEntries: 0, currentStreak: 0 };
     else if (path.includes("/spotify/connection")) body = { configured: false, connected: false };
     else if (path.includes("/spotify/playlists")) body = { items: [] };
     await route.fulfill({ status: 200, json: body });
@@ -60,7 +62,9 @@ for (const width of [320, 1440]) {
       await chooseMode(page, "Light");
       await expect.poll(() => canvas(page)).toBe(lightCanvas[family]);
       await expect(page.getByRole("button", { name: "Screen mode" })).toBeEnabled();
-      expect(service.updates[0]).toEqual({ id: 7, email: "alex@example.test", displayName: "Alex", selectedPathway: "Mindfulness", interfaceMode: "light" });
+      await expect.poll(() => service.updates.length).toBe(1);
+      // Only the mode is saved; the pathway is left alone (#369).
+      expect(service.updates[0]).toEqual({ id: 7, email: "alex@example.test", displayName: "Alex", interfaceMode: "light" });
       expect(service.profile()).toMatchObject({ interfaceTheme: family, auraColor: "blue", auraIntensity: 72 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: `artifacts/mode-toggle/${family.toLowerCase()}-light-${width}.png`, fullPage: true });
@@ -68,8 +72,13 @@ for (const width of [320, 1440]) {
       await expect.poll(() => canvas(page)).toBe(lightCanvas[family]);
       const toggle = page.getByRole("button", { name: "Screen mode" });
       await toggle.focus(); await page.keyboard.press("Enter");
-      await page.getByRole("menuitemradio", { name: "Dark", exact: true }).press("Enter");
-      await expect(page.getByRole("button", { name: "Screen mode" })).toBeEnabled();
+      // Opening moves focus into the menu; a key pressed before that would act on the wrong item.
+      await expect(page.getByRole("menuitemradio", { name: "Light", exact: true })).toBeFocused();
+      await page.keyboard.press("ArrowDown");
+      await expect(page.getByRole("menuitemradio", { name: "Dark", exact: true })).toBeFocused();
+      await page.keyboard.press("Enter");
+      // The control can still look enabled just before the save starts, so wait for the saved value itself.
+      await expect.poll(() => service.profile().interfaceMode).toBe("dark");
       expect(service.profile()).toMatchObject({ interfaceTheme: family, interfaceMode: "dark", auraColor: "blue", auraIntensity: 72 });
     });
   }
@@ -188,7 +197,7 @@ for (const missingOriginal of [false, true]) {
     else await expect(fallback).toHaveJSProperty("naturalWidth", 1774);
     await page.waitForLoadState("networkidle");
     expect(images).toEqual(["/theme-assets/backgrounds/banner-ocean-dark.png", "/theme-assets/backgrounds/banner-ocean.png"]);
-    await expect(page.getByRole("heading", { name: "Mood History", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Reflections", exact: true })).toBeVisible();
   });
 }
 
@@ -197,6 +206,8 @@ for (const signedIn of [true, false]) {
   await page.emulateMedia({ colorScheme: "dark" });
   const service = await api(page, "Ocean", signedIn);
   await page.goto(signedIn ? "/history" : "/login");
+  // System is already the visitor default, so make an explicit choice first and check that it is replaced.
+  if (!signedIn) await chooseMode(page, "Light");
   await chooseMode(page, "Use device setting");
   await expect.poll(() => canvas(page)).toBe(signedIn ? "#0C2233" : "#170F26");
   await page.emulateMedia({ colorScheme: "light" });

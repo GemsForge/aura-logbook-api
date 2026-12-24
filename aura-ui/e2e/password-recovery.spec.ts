@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { testReferenceData } from "../src/test/referenceDataFixtures";
 
 /**
  * #329 happy path: login → "Forgot password?" → generic confirmation → emailed link → new
@@ -19,6 +20,8 @@ test("a user recovers access through the emailed reset link", async ({ page }) =
       calls.reset = route.request().postDataJSON();
       return route.fulfill({ json: { message: "Your password has been reset. You can now sign in." } });
     }
+    // The app shows its retry screen instead of any page until these definitions load.
+    if (path.endsWith("/reference-data")) return route.fulfill({ json: testReferenceData });
     return route.fulfill({ json: {} });
   });
 

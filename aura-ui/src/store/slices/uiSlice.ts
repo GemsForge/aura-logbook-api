@@ -15,6 +15,8 @@ export function persistGuestInterfaceMode(mode: InterfaceModePreference): boolea
 }
 interface UIState {
   isProfileModalOpen: boolean;
+  /** Profile section a link asked for, such as "weather"; null opens the default section. */
+  profileModalSection: string | null;
   /** Last observed device appearance, independent of the saved preference. */
   systemInterfaceMode: InterfaceMode;
   interfaceThemePreview: InterfaceTheme | null;
@@ -24,14 +26,14 @@ interface UIState {
 }
 const initialState: UIState = {
   systemInterfaceMode: readSystemInterfaceMode(),
-  isProfileModalOpen: false, interfaceThemePreview: null, interfaceModePreview: null,
+  isProfileModalOpen: false, profileModalSection: null, interfaceThemePreview: null, interfaceModePreview: null,
   pendingInterfaceMode: null, guestInterfaceMode: readGuestInterfaceMode(),
 };
 const uiSlice = createSlice({
   name: "ui", initialState,
   reducers: {
     /** Opening and closing a profile draft clears its own preview, not the saved or guest mode. */
-    openProfileModal(state) { state.isProfileModalOpen = true; state.interfaceThemePreview = null; state.interfaceModePreview = null; },
+    openProfileModal(state, action: PayloadAction<string | undefined>) { state.isProfileModalOpen = true; state.profileModalSection = action.payload ?? null; state.interfaceThemePreview = null; state.interfaceModePreview = null; },
     closeProfileModal(state) { state.isProfileModalOpen = false; state.interfaceThemePreview = null; state.interfaceModePreview = null; },
     setInterfaceThemePreview(state, action: PayloadAction<InterfaceTheme | null>) { state.interfaceThemePreview = action.payload; },
     /** Profile previews and in-flight header saves have separate lifetimes. */
@@ -43,6 +45,8 @@ const uiSlice = createSlice({
   },
 });
 export const { openProfileModal, closeProfileModal, setInterfaceThemePreview, setInterfaceModePreview, setPendingInterfaceMode, setGuestInterfaceMode, setSystemInterfaceMode } = uiSlice.actions;
+/** Section id to show first when the profile editor opens. */
+export const selectProfileModalSection = (state: RootState) => state.ui.profileModalSection;
 export const selectIsProfileModalOpen = (state: RootState) => state.ui.isProfileModalOpen;
 /** Unsaved profile family, independent of brightness. */
 export const selectInterfaceThemePreview = (state: RootState) => state.ui.interfaceThemePreview;
