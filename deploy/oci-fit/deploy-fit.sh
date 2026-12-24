@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Publish the Aura API to an OCI host, or roll back to the previous release (#480, #507).
 #
-# Usage (from the repository root on a workstation with the .NET SDK and SSH access):
+# Usage (from the repository root on a workstation with the .NET SDK, Node and SSH access):
 #   deploy/oci-fit/deploy-fit.sh <ssh-target> [--env fit|prod]              # build, upload, switch, verify
 #   deploy/oci-fit/deploy-fit.sh <ssh-target> [--env fit|prod] --rollback   # switch back to the previous release
 #
@@ -10,6 +10,8 @@
 # so a FIT build can never land on the Production host or the reverse.
 # A Production deploy also requires a clean working tree whose HEAD is
 # origin/master: Production only runs reviewed, merged code.
+# It also refuses a build whose bundled .NET runtime misses a security release
+# (Scripts/check-dotnet-runtime.mjs, needs Node); update the SDK it names and rerun.
 #
 # <ssh-target> is e.g. ubuntu@<vm-address> or an ~/.ssh/config alias; no host
 # addresses or credentials live in this repository. The remote user needs sudo.
@@ -187,6 +189,9 @@ echo "Publishing $rid for $host_arch host."
 # Self-contained so the host needs no .NET runtime; rebuild to pick up runtime patches.
 dotnet publish "$repo_root/AuraLogbook.Api/AuraLogbook.Api.csproj" \
   -c Release -r "$rid" --self-contained true -o "$work/publish" --nologo
+# Nothing has reached the host yet. Production stops here if the SDK bundled a runtime with
+# missing security fixes, or if that can't be checked; FIT only warns (#598).
+node "$repo_root/Scripts/check-dotnet-runtime.mjs" "$work/publish/AuraLogbook.Api.runtimeconfig.json" --env "$env_name"
 # macOS tar otherwise adds AppleDouble `._*` files; `._0NN_*.sql` would match the
 # migrator's *.sql scan and be executed as SQL, hanging startup. Never ship them.
 # --no-xattrs keeps macOS metadata (e.g. com.apple.provenance) out of the archive;

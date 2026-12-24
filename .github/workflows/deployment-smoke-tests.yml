@@ -5,6 +5,8 @@ on:
     paths:
       - 'Scripts/deployment-smoke-test.mjs'
       - 'Scripts/deployment-smoke-test.test.mjs'
+      - 'Scripts/check-dotnet-runtime.mjs'
+      - 'Scripts/check-dotnet-runtime.test.mjs'
       - '.github/workflows/deployment-smoke.yml'
       - '.github/workflows/deployment-smoke-tests.yml'
   # staging is the integration branch; master is production.
@@ -13,6 +15,8 @@ on:
     paths:
       - 'Scripts/deployment-smoke-test.mjs'
       - 'Scripts/deployment-smoke-test.test.mjs'
+      - 'Scripts/check-dotnet-runtime.mjs'
+      - 'Scripts/check-dotnet-runtime.test.mjs'
       - '.github/workflows/deployment-smoke.yml'
       - '.github/workflows/deployment-smoke-tests.yml'
 
@@ -34,3 +38,5 @@ jobs:
         run: node --check Scripts/deployment-smoke-test.mjs
       - name: Test smoke probe retries and failures
         run: node --test Scripts/deployment-smoke-test.test.mjs
+      - name: Test the production .NET runtime check
+        run: node --test Scripts/check-dotnet-runtime.test.mjs

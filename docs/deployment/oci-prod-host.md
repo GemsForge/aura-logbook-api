@@ -20,6 +20,12 @@ here; look them up in the OCI console or Cloudflare dashboard.
   from a clean checkout of `origin/master`, and the host refuses any `--env`
   that does not match its marker. Rollback is
   `deploy/oci-fit/deploy-fit.sh aura-prod --env prod --rollback`.
+- **Runtime check.** The API bundles the .NET runtime of the SDK that builds it.
+  After building and before uploading, a Production deploy compares that runtime
+  with Microsoft's newest security release and stops if it is older, or if the
+  check can't run. Install the SDK version it names, then run the deploy again.
+  *Example:* SDK 10.0.404 bundles 10.0.15, so the deploy asks for SDK 10.0.405.
+  FIT only warns, and a rollback is never checked (#598).
 - **Settings.** Fill `/etc/aura-api/aura-api.env` from
   [`aura-api.prod.env.example`](../../deploy/oci-fit/aura-api.prod.env.example):
   `ASPNETCORE_ENVIRONMENT=Production`, database
