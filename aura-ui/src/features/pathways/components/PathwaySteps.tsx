@@ -71,9 +71,9 @@ export function PathwaySteps({ steps, current, onStepChange, label }: {
   </Box>;
 }
 
-/** Text read by screen readers but not shown on screen. */
+/** Text read by screen readers but not shown on screen. MUI sx treats a unitless 1 as 100%, so sizes must be "1px". */
 function VisuallyHidden({ children }: { children: ReactNode }) {
-  return <Box component="span" sx={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>{children}</Box>;
+  return <Box component="span" sx={{ position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>{children}</Box>;
 }
 
 /** Display-scale heading used at the top of each open step. */

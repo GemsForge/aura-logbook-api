@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "@/test/testUtilities";
+import uiReducer, { openProfileModal } from "@/store/slices/uiSlice";
 import EditProfileModal from "./EditProfileModal";
 
 const { mockGetCurrentUser, mockUpdateUser, mockUnwrap, mockGetReferenceData } = vi.hoisted(() => ({
@@ -56,6 +57,16 @@ describe("EditProfileModal", () => {
     mockGetReferenceData.mockReturnValue({ data: testReferenceData, isError: false });
     mockUpdateUser.mockReturnValue({ unwrap: mockUnwrap });
     mockUnwrap.mockResolvedValue({});
+  });
+
+  it("opens at the section a link asked for", async () => {
+    mockGetCurrentUser.mockReturnValue({ data: baseUser, isFetching: false });
+    renderWithProviders(<EditProfileModal open onClose={vi.fn()} />, {
+      preloadedState: { ui: uiReducer(undefined, openProfileModal("weather")) },
+    });
+
+    expect(await screen.findByRole("tab", { name: "Weather" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("group", { name: "Weather location" })).toBeVisible();
   });
 
   it("shows missing birth fields before sending and saves the completed details with consent", async () => {

@@ -55,7 +55,7 @@ export function MoodCard({
           ? <Box sx={{ fontFamily: "var(--joy-fontFamily-display)", fontSize: "1rem", lineHeight: 1.6, overflowWrap: "anywhere", display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden", "& p": { m: 0 } }}><MarkdownReflection value={entry.comment} /></Box>
           : <Typography level="body-sm" color="neutral">Open this check-in</Typography>}
         {/* The link reads the reflection itself, then this hidden suffix names the destination. */}
-        <Box component="span" sx={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>, read full reflection</Box>
+        <Box component="span" sx={{ position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>, read full reflection</Box>
       </Box>
       <MomentStrip entry={entry} />
     </Box>

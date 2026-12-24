@@ -2,13 +2,14 @@ import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { stubApi } from "./apiStubs";
+import { measureContrast } from "./contrast";
 
 const screenshotDirectory = resolve(process.cwd(), "artifacts/dashboard-layout");
 mkdirSync(screenshotDirectory, { recursive: true });
 
 /** Opens the signed-in Today screen on stubbed data and waits for its primary content. */
-async function openDashboard(page: Page, entryCount: number, interfaceTheme = "Aurora") {
-  await stubApi(page, entryCount, interfaceTheme);
+async function openDashboard(page: Page, entryCount: number, interfaceTheme = "Aurora", interfaceMode = "light") {
+  await stubApi(page, entryCount, interfaceTheme, true, "Mindfulness", { interfaceMode });
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening), Alex\.$/ })).toBeVisible();
   await expect(page.getByRole("group", { name: "How are you feeling today?" })).toBeVisible();
@@ -52,7 +53,7 @@ for (const entryCount of entryCounts) {
   });
 }
 
-/** Canvas color each theme must put on the shell; mirrors src/theme/interfaceThemes.ts. */
+/** Dark canvas each theme must put on the shell; mirrors src/theme/interfaceThemes.ts. Legacy Ivory is Aurora in light mode. */
 const themeCanvases = {
   Aurora: "#170F26",
   Earth: "#1C2A22",
@@ -67,7 +68,7 @@ for (const [theme, canvas] of Object.entries(themeCanvases)) {
   for (const viewport of [{ width: 1280, height: 720 }, { width: 375, height: 812 }]) {
     test(`${theme} theme applies to Today at ${viewport.width}px`, async ({ page }) => {
       await page.setViewportSize(viewport);
-      await openDashboard(page, 3, theme);
+      await openDashboard(page, 3, theme, theme === "Ivory" ? "light" : "dark");
 
       // The saved profile preference must drive the shell's theme variables.
       await expect
@@ -80,19 +81,7 @@ for (const [theme, canvas] of Object.entries(themeCanvases)) {
         }))
         .toBe(canvas);
       // Quick mood labels must stay readable (WCAG 4.5:1) against their own button fill.
-      const moodContrast = await page.getByRole("button", { name: "Centered", exact: true }).evaluate((button) => {
-        const parse = (value: string) => (value.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
-        const luminance = (rgb: number[]) => {
-          const [r, g, b] = rgb.map((channel) => {
-            const c = channel / 255;
-            return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-          });
-          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-        };
-        const style = getComputedStyle(button);
-        const [hi, lo] = [luminance(parse(style.color)), luminance(parse(style.backgroundColor))].sort((a, b) => b - a);
-        return (hi + 0.05) / (lo + 0.05);
-      });
+      const moodContrast = await page.getByRole("button", { name: "Centered", exact: true }).evaluate(measureContrast);
       expect(moodContrast).toBeGreaterThanOrEqual(4.5);
 
       const dimensions = await page.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth }));

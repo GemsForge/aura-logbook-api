@@ -193,7 +193,8 @@ export default function MediaGallery() {
             value={selectedEntryId}
             onChange={(_, value) => setSelectedEntryId(value)}
             disabled={busy || entries.length === 0}
-            sx={{ minWidth: 0, width: "100%" }}
+            // Joy fades placeholders to 64%, which is below WCAG contrast on the raised surface.
+            sx={{ minWidth: 0, width: "100%", "--Select-placeholderOpacity": 0.8 }}
             slotProps={{
               button: { sx: { color: "var(--al-theme-ink)", backgroundColor: "var(--al-theme-surface-raised)", borderColor: "var(--al-theme-control-border)", "&:hover": { backgroundColor: "var(--al-theme-surface-raised)" } } },
               listbox: { sx: { color: "var(--al-theme-ink)", backgroundColor: "var(--al-theme-surface-raised)", borderColor: "var(--al-theme-control-border)" } },

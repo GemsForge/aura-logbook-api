@@ -45,7 +45,10 @@ for (const width of [320, 768, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
     await setup(page, "mindfulness", undefined, width === 768 ? "light" : "dark");
     await page.goto("/pathways/mindfulness-guide");
-    await expect(page.getByRole("heading", { name: "Mindfulness, in practice" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Mindful moment, in three steps" })).toBeAttached();
+    // The guide opens on Arrive; skipping it leads to Practice, where the full guide is one tap away.
+    await page.getByRole("group", { name: "Arrive, step 1 of 3" }).getByRole("button", { name: "Skip", exact: true }).click();
+    await page.getByText("Swap practice or learn the idea", { exact: true }).click();
     await page.getByRole("button", { name: "DBT skills", exact: true }).click();
     await expectReadableSelection(page.getByRole("button", { name: "DBT skills", exact: true }));
     await page.getByRole("button", { name: "Describe", exact: true }).click();

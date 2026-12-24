@@ -22,6 +22,8 @@ import type { InterfaceTheme, InterfaceModePreference } from "@/features/auth/mo
 import type { EditProfileFormData } from "@/features/auth/models/EditProfileSchema";
 
 interface EditProfileFormProps {
+  /** Section shown first, for links that point at one setting; null shows Profile. */
+  initialSection?: string | null;
   form: UseFormReturn<EditProfileFormData>;
   isChangingPassword: boolean;
   onIsChangingPasswordChange: (value: boolean) => void;
@@ -49,6 +51,7 @@ const fieldSection: Partial<Record<keyof EditProfileFormData, string>> = {
 /** Edit Profile form: compact identity header, responsive sections, and a sticky save bar. */
 export function EditProfileForm({
   form,
+  initialSection,
   isChangingPassword,
   onIsChangingPasswordChange,
   avatarPickerOpen,
@@ -71,7 +74,8 @@ export function EditProfileForm({
   } = form;
 
   // Bumped on each failed submit so ProfileSections reveals the section holding the first error.
-  const [reveal, setReveal] = useState<{ id: string; nonce: number }>();
+  // Later reveals count up from the initial one, so each request is still seen as new.
+  const [reveal, setReveal] = useState<{ id: string; nonce: number } | undefined>(initialSection ? { id: initialSection, nonce: 1 } : undefined);
 
   const avatarValue = watch("avatar") || "";
   const avatarIsImage = avatars.some((asset) => asset.path === avatarValue);
@@ -196,7 +200,8 @@ export function EditProfileForm({
     <Box component="form" onSubmit={handleSubmit(onSubmit, onInvalid)} noValidate sx={{ display: "flex", flexDirection: "column", minWidth: 0, minHeight: "100%" }}>
       {/* Compact identity row replaces the tall avatar card so fields start near the top on phones. */}
       <Box sx={{ display: "flex", alignItems: "center", gap: 2, px: { xs: 2, sm: 3 }, py: 2, minWidth: 0 }}>
-        <Avatar src={avatarIsImage ? avatarValue : undefined} sx={{ width: 48, height: 48, color: "background.body", bgcolor: !avatarIsImage ? currentAuraBg : undefined }}>
+        {/* The solid pair is themed, as in the header, so initials stay readable whatever the aura color. */}
+        <Avatar src={avatarIsImage ? avatarValue : undefined} sx={{ width: 48, height: 48, color: "primary.solidColor", bgcolor: !avatarIsImage ? "primary.solidBg" : undefined }}>
           {!avatarIsImage ? avatarValue || defaultInitials : null}
         </Avatar>
         <Box sx={{ minWidth: 0 }}>
@@ -218,7 +223,7 @@ export function EditProfileForm({
       </Box>
 
       <Box sx={{ flex: 1, minWidth: 0, px: { xs: 0, md: 1 } }}>
-      <ProfileSections sections={sections} defaultExpanded={["profile"]} reveal={reveal} />
+      <ProfileSections sections={sections} defaultExpanded={[initialSection ?? "profile"]} reveal={reveal} />
       </Box>
 
       {/* Sticky so Save stays reachable without scrolling to the end of a long form. */}

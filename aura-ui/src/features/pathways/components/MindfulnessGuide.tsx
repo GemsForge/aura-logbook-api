@@ -141,7 +141,7 @@ export function MindfulnessGuide({ breathingEnabled = true, practiceLogEnabled =
   ];
 
   return <Box component="section" id="mindfulness-guide" aria-labelledby="mindfulness-title" sx={{ py: 2, minWidth: 0 }}>
-    <Typography id="mindfulness-title" component="h2" sx={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>Mindful moment, in three steps</Typography>
+    <Typography id="mindfulness-title" component="h2" sx={{ position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)" }}>Mindful moment, in three steps</Typography>
     <PathwaySteps label="Steps" steps={steps} current={step} onStepChange={(index) => setStep(index as Step)} />
   </Box>;
 }

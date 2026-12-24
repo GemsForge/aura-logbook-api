@@ -8,10 +8,13 @@ const screenshotDirectory = resolve(process.cwd(), "artifacts/profile-and-public
 mkdirSync(screenshotDirectory, { recursive: true });
 
 const themes = ["Aurora", "Earth", "Ocean", "Sunset", "Amethyst", "Midnight", "Ivory"] as const;
+/** Dark canvas of each family; legacy Ivory is Aurora in light mode. */
 const canvases: Record<(typeof themes)[number], string> = {
   Aurora: "#170F26", Earth: "#1C2A22", Ocean: "#0C2233", Sunset: "#351E2B",
   Amethyst: "#21182F", Midnight: "#0E1529", Ivory: "#FBF6EC",
 };
+/** Dark for every family, light for legacy Ivory, so both brightness modes are scanned. */
+const modeFor = (theme: string) => ({ interfaceMode: theme === "Ivory" ? "light" : "dark" });
 const viewports = [{ width: 1280, height: 720 }, { width: 375, height: 812 }] as const;
 
 /** Reads the shell's current theme canvas variable. */
@@ -23,7 +26,7 @@ const shellCanvas = (page: Page) => page.evaluate(() => {
   return "";
 });
 
-/** Opens the profile editor the way a user would at the current width. */
+/** Opens the profile editor and its Appearance section the way a user would at the current width. */
 async function openProfile(page: Page, width: number) {
   if (width < 900) {
     await page.getByRole("navigation", { name: "Mobile journal navigation" }).getByRole("button", { name: "Profile" }).click();
@@ -31,10 +34,16 @@ async function openProfile(page: Page, width: number) {
     await page.getByRole("button", { name: "Open profile menu" }).click();
     await page.getByRole("button", { name: "Edit profile" }).click();
   }
+  // Phones use an accordion and wider screens use tabs.
+  await page.getByRole(width < 900 ? "button" : "tab", { name: "Appearance", exact: true }).click();
   await expect(page.getByRole("radiogroup", { name: "Interface theme" })).toBeVisible();
   // "Visible" fires mid fade-in; wait until the dialog is fully opaque before measuring or capturing it.
   await expect
-    .poll(() => page.locator(".MuiDialog-container").evaluate((element) => getComputedStyle(element).opacity))
+    .poll(() => page.getByRole("dialog", { name: "Edit Profile" }).evaluate((element) => {
+      let opacity = 1;
+      for (let node: Element | null = element; node; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity);
+      return String(opacity);
+    }))
     .toBe("1");
 }
 
@@ -42,7 +51,7 @@ for (const theme of themes) {
   for (const viewport of viewports) {
     test(`profile editor in ${theme} at ${viewport.width}px is readable`, async ({ page }) => {
       await page.setViewportSize(viewport);
-      await stubApi(page, 3, theme);
+      await stubApi(page, 3, theme, true, "Mindfulness", modeFor(theme));
       await page.goto("/dashboard");
       await openProfile(page, viewport.width);
 
@@ -58,16 +67,18 @@ for (const theme of themes) {
 
 test("every theme can be chosen by keyboard and previews across the app", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await stubApi(page, 3, "Aurora");
+  await stubApi(page, 3, "Aurora", true, "Mindfulness", modeFor("Aurora"));
   await page.goto("/dashboard");
   await openProfile(page, 1280);
 
   const group = page.getByRole("radiogroup", { name: "Interface theme" });
-  await expect(group.getByRole("radio")).toHaveCount(themes.length);
+  // Ivory is a legacy saved value, not a choice.
+  const choices = themes.filter((theme) => theme !== "Ivory");
+  await expect(group.getByRole("radio")).toHaveCount(choices.length);
   await group.getByRole("radio", { name: /Aurora/ }).focus();
 
   // Arrow keys walk the radio group in order; each choice previews immediately.
-  for (const theme of themes.slice(1)) {
+  for (const theme of choices.slice(1)) {
     await page.keyboard.press("ArrowRight");
     const radio = group.getByRole("radio", { name: new RegExp(theme) });
     await expect(radio).toBeChecked();
@@ -97,8 +108,8 @@ for (const screen of [{ name: "home", path: "/" }, { name: "login", path: "/logi
       await page.waitForLoadState("networkidle");
 
       expect(pageErrors).toEqual([]);
-      // Visitors have no saved preference, so the shell resolves to Aurora.
-      expect(await shellCanvas(page)).toBe(canvases.Aurora);
+      // Visitors have no saved preference, so the shell is Aurora in the device's mode (light here).
+      expect(await shellCanvas(page)).toBe(canvases.Ivory);
       // Signed-in-only navigation must not appear for a visitor.
       await expect(page.getByRole("button", { name: "Open profile menu" })).toHaveCount(0);
       const result = await page.evaluate(scanContrast);

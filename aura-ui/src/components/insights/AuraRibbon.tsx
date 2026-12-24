@@ -102,7 +102,7 @@ export default function AuraRibbon({ points, colorFor, labels }: AuraRibbonProps
       <Box aria-hidden="true" sx={{ display: "flex", justifyContent: "space-between", px: 0.5 }}>
         {labels.map((label, index) => <Typography key={`${label}-${index}`} level="body-xs" color="neutral">{label}</Typography>)}
       </Box>
-      <Box component="ul" sx={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", m: 0, p: 0 }}>
+      <Box component="ul" sx={{ position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", m: 0, p: 0 }}>
         {points.map((point, index) => <li key={index}>{point.label}</li>)}
       </Box>
     </Box>

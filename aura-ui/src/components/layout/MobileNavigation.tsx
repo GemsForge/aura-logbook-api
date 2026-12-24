@@ -28,7 +28,7 @@ const destinations = [
 const themeWash = "color-mix(in srgb, var(--al-theme-primary) 14%, transparent)";
 
 const visuallyHidden = {
-  position: "absolute", width: 1, height: 1, p: 0, m: -1, overflow: "hidden",
+  position: "absolute", width: "1px", height: "1px", p: 0, m: -1, overflow: "hidden",
   clip: "rect(0 0 0 0)", whiteSpace: "nowrap", border: 0,
 } as const;
 
