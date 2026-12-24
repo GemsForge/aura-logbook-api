@@ -59,13 +59,13 @@ jobs:
           cache: npm
           cache-dependency-path: aura-ui/package-lock.json
 
-      # Temporary: prints the published checksums so the lockfile can pin them. Removed in the next commit.
+      # Temporary: prints the published checksums so the lockfile can pin them. Remove before merging.
       - name: Show published package checksums
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          npm view @gemsforge/tokens@0.8.0 name dist --json
-          npm view @gemsforge/ui@0.6.0 name dist --json
+          npm view @gemsforge/ui@0.6.0 name dist --json || true
+          npm view @gemsforge/tokens@0.8.0 name dist --json || true
 
       - name: Install launcher and Pages Functions dependencies
         working-directory: .
