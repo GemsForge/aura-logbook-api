@@ -111,12 +111,14 @@ test("a stored checksum that differs counts as a failure", async (t) => {
   assert.deepEqual(host.record(), []);
 });
 
-test("an archive that already exists in the bucket is recorded, not replaced", async (t) => {
+test("an existing object is not marked copied without verifying its contents", async (t) => {
   const host = await fixture(t, { respond: () => ({ status: 412, headers: {} }) });
   const result = await host.run();
-  assert.equal(result.code, 0, result.output);
-  assert.match(result.output, /Already stored/);
-  assert.deepEqual(host.record(), ARCHIVES);
+  assert.equal(result.code, 1, result.output);
+  assert.match(result.output, /unverified object already exists/);
+  assert.deepEqual(host.record(), []);
+  assert.equal((await host.run()).code, 1);
+  assert.equal(host.requests.length, 4);
 });
 
 test("the record forgets archives that local retention removed", async (t) => {

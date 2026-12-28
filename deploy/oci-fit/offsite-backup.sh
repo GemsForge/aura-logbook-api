@@ -72,7 +72,8 @@ for archive in "$backup_dir/$name"-*.tar.gz; do
   md5="$(openssl md5 -binary "$archive" | openssl base64)"
   : > "$work/headers"
   # Content-MD5 makes Object Storage reject a damaged upload. If-None-Match
-  # keeps an existing copy: a 412 means this archive name is already stored.
+  # keeps an existing copy. A 412 cannot prove its contents with a write-only
+  # PAR, so leave it unrecorded for the owner to investigate.
   status="$(printf 'url = "%s%s"\n' "$url" "$object" | curl --config - \
     --silent --show-error --upload-file "$archive" \
     --header "Content-MD5: $md5" --header 'If-None-Match: *' \
@@ -85,7 +86,9 @@ for archive in "$backup_dir/$name"-*.tar.gz; do
     echo "Copied $object"
     uploaded=$((uploaded + 1))
   elif [[ "$status" == 412 ]]; then
-    echo "Already stored: $object"
+    echo "An unverified object already exists for $object; compare it with the local archive before resolving the copy." >&2
+    failed=$((failed + 1))
+    continue
   else
     echo "Upload of $object failed (HTTP $status). It will be retried on the next run." >&2
     failed=$((failed + 1))

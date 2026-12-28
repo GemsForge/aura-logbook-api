@@ -380,6 +380,12 @@ paste it into chat, issues, logs or commits.
 **Renew an expired PAR:** repeat steps 3, 5 and 6, then delete the old request in
 the console. HTTP 401, 403 or 404 on every archive usually means it expired.
 
+**Existing object conflicts:** HTTP 412 means an object with the same name
+already exists. The write-only PAR cannot verify it, so the service leaves the
+archive unrecorded and fails. Have the owner download and compare the object
+with the local archive before resolving the conflict. The service never
+overwrites the existing object.
+
 **Restore from an off-host copy:** download the archive from the bucket in the
 console, compare its `shasum -a 256` with the host's copy if that still exists,
 copy it to `/var/backups/aura-fit/` on the host, then follow
