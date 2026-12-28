@@ -37,12 +37,14 @@ name="aura-$host_env"
 backup_dir="${AURA_OFFSITE_BACKUP_DIR:-/var/backups/$name}"
 record="$backup_dir/.offsite-uploaded"
 
-if [[ ! -r "$url_file" ]]; then
+if [[ ! -f "$url_file" || -L "$url_file" || ! -r "$url_file" ]]; then
   echo "No PAR URL at $url_file; see \"Off-host backups\" in the host runbook." >&2
   exit 1
 fi
-if [[ -n "$(find "$url_file" \( -perm -040 -o -perm -004 \))" ]]; then
-  echo "$url_file is readable by other users; set it to mode 0600." >&2
+# The service runs as root. Require a file owned by the executing user and
+# reject any extra permissions, including write access for other users.
+if [[ ! -O "$url_file" || -z "$(find "$url_file" \( -perm 0600 -o -perm 0400 \) -print)" ]]; then
+  echo "$url_file must be owned by the service user and have mode 0600 or 0400." >&2
   exit 1
 fi
 url="$(tr -d '[:space:]' < "$url_file")"

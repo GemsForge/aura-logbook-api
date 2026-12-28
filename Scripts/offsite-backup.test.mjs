@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -149,6 +149,24 @@ test("refuses a URL file other users can read", async (t) => {
   chmodSync(join(host.root, "par.url"), 0o644);
   const result = await host.run();
   assert.equal(result.code, 1);
-  assert.match(result.output, /mode 0600/);
+  assert.match(result.output, /mode 0600 or 0400/);
   assert.ok(!existsSync(join(host.backups, ".offsite-uploaded")));
+});
+
+test("refuses a URL file writable by other users", async (t) => {
+  const host = await fixture(t);
+  chmodSync(join(host.root, "par.url"), 0o602);
+  const result = await host.run();
+  assert.equal(result.code, 1);
+  assert.equal(host.requests.length, 0);
+});
+
+test("refuses a symbolic link in place of the URL file", async (t) => {
+  const host = await fixture(t);
+  const urlFile = join(host.root, "par.url");
+  rmSync(urlFile);
+  symlinkSync(join(host.root, "host-env"), urlFile);
+  const result = await host.run();
+  assert.equal(result.code, 1);
+  assert.equal(host.requests.length, 0);
 });
