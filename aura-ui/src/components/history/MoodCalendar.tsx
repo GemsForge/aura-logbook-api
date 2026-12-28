@@ -14,7 +14,7 @@ import { useGetReferenceDataQuery } from "@/store/referenceDataApi";
 import { useGetAuraSeasonsQuery } from "@/store/auraApi";
 import { tapTarget44 } from "@/components/ui/tapTarget";
 import { getAccessibleTextColor } from "@/theme/auraTheme";
-import SegmentedToggle from "@/components/ui/SegmentedToggle";
+import { SegmentedToggle } from "@gemsforge/ui";
 
 const weekDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 

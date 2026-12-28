@@ -7,7 +7,7 @@ import IconButton from "@mui/joy/IconButton";
 import FileDownloadOutlined from "@mui/icons-material/FileDownloadOutlined";
 import WbTwilightOutlined from "@mui/icons-material/WbTwilightOutlined";
 import AddOutlined from "@mui/icons-material/AddOutlined";
-import { Button } from "@gemsforge/ui";
+import { Button, SegmentedToggle } from "@gemsforge/ui";
 import dayjs, { type Dayjs } from "dayjs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MoodApi } from "../../api/MoodApi";
@@ -28,7 +28,6 @@ import { auraApi } from "@/store/auraApi";
 import { PathwayReflectionCard } from "@/features/pathways/components/PathwayReflectionJournal";
 import type { PathwayActivity, PathwayActivityRequest } from "@/features/pathways/pathwayActivityApi";
 import { PathwayActivityApi } from "@/features/pathways/pathwayActivityApi";
-import SegmentedToggle from "@/components/ui/SegmentedToggle";
 import { PATHWAY_MODULES, pathwayModuleKey, resolvePathwayFocus } from "@/features/pathways/pathwayResources";
 import { useAppSelector } from "@/store/hooks";
 

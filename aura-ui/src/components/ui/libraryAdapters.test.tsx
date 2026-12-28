@@ -1,10 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { PhotoUploadButton } from "./PhotoUploadButton";
-import SegmentedToggle from "./SegmentedToggle";
 import { TintedStat } from "./TintedStat";
 
-/** Behavior Aura adds around the library's button, segmented styles and stat tile. */
+/** Behavior Aura adds around the library's button and stat tile. */
 describe("library adapters", () => {
   it("opens the photo chooser from a named button and reports the chosen files", () => {
     const onChange = vi.fn();
@@ -15,16 +14,6 @@ describe("library adapters", () => {
     expect(chooser).toHaveBeenCalledOnce();
     fireEvent.change(input, { target: { files: [new File(["x"], "leaf.png", { type: "image/png" })] } });
     expect(onChange).toHaveBeenCalledOnce();
-  });
-
-  it("marks only the current segment as pressed and reports a new choice", () => {
-    const onChange = vi.fn();
-    render(<SegmentedToggle label="Insights period" value="week" onChange={onChange} options={[{ value: "week", label: "Week" }, { value: "month", label: "Month" }]} />);
-    expect(screen.getByRole("group", { name: "Insights period" })).toHaveClass("gf-segmented");
-    expect(screen.getByRole("button", { name: "Week" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "Month" })).toHaveAttribute("aria-pressed", "false");
-    fireEvent.click(screen.getByRole("button", { name: "Month" }));
-    expect(onChange).toHaveBeenCalledWith("month");
   });
 
   it("pairs a stat tint with a readable text color and leaves untinted tiles to the theme", () => {

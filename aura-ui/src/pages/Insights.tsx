@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import Box from "@mui/joy/Box";
 import Sheet from "@mui/joy/Sheet";
 import Typography from "@mui/joy/Typography";
-import SegmentedToggle from "@/components/ui/SegmentedToggle";
+import { SegmentedToggle } from "@gemsforge/ui";
 import WbSunnyOutlined from "@mui/icons-material/WbSunnyOutlined";
 import MusicNoteOutlined from "@mui/icons-material/MusicNoteOutlined";
 import PhotoOutlined from "@mui/icons-material/PhotoOutlined";
