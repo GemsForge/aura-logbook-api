@@ -111,6 +111,15 @@ test("a stored checksum that differs counts as a failure", async (t) => {
   assert.deepEqual(host.record(), []);
 });
 
+test("an incomplete HTTP 200 response is not recorded as copied", async (t) => {
+  const host = await fixture(t, {
+    respond: () => ({ headers: { "content-length": "10", connection: "close" } }),
+  });
+  const result = await host.run();
+  assert.equal(result.code, 1, result.output);
+  assert.deepEqual(host.record(), []);
+});
+
 test("an existing object is not marked copied without verifying its contents", async (t) => {
   const host = await fixture(t, { respond: () => ({ status: 412, headers: {} }) });
   const result = await host.run();

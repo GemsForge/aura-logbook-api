@@ -74,12 +74,18 @@ for archive in "$backup_dir/$name"-*.tar.gz; do
   # Content-MD5 makes Object Storage reject a damaged upload. If-None-Match
   # keeps an existing copy. A 412 cannot prove its contents with a write-only
   # PAR, so leave it unrecorded for the owner to investigate.
-  status="$(printf 'url = "%s%s"\n' "$url" "$object" | curl --config - \
+  # curl can report HTTP 200 and still fail while receiving the response.
+  # Only accept the status when the transfer itself completed successfully.
+  if status="$(printf 'url = "%s%s"\n' "$url" "$object" | curl --config - \
     --silent --show-error --upload-file "$archive" \
     --header "Content-MD5: $md5" --header 'If-None-Match: *' \
     --header 'Content-Type: application/gzip' --header 'Expect:' \
     --retry 3 --connect-timeout 20 --max-time 600 \
-    --dump-header "$work/headers" --output /dev/null --write-out '%{http_code}')" || status="${status:-000}"
+    --dump-header "$work/headers" --output /dev/null --write-out '%{http_code}')"; then
+    :
+  else
+    status=000
+  fi
 
   stored_md5="$(tr -d '\r' < "$work/headers" | awk 'tolower($1) == "opc-content-md5:" {v = $2} END {print v}')"
   if [[ "$status" == 200 && ( -z "$stored_md5" || "$stored_md5" == "$md5" ) ]]; then
