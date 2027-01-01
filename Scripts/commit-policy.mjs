@@ -9,12 +9,29 @@ const oid = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/;
 const zero = value => /^0+$/.test(value);
 const git = args => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 
-export function validateSubject(subject, rules = policy) {
-  const match = /^([a-z]+)\(([a-z][a-z0-9-]*)\): #([1-9]\d*) (.+)$/.exec(subject);
-  if (!match) return [`Expected ${rules.format}; use lowercase type/scope and a positive issue number.`];
+const today = () => new Date().toISOString().slice(0, 10);
+
+/**
+ * Validates only the first line; optional body text is not executable input.
+ * The issue reference is this repository's project key and number (AURA-399),
+ * as in GemsForge/.github's shared validator that CI runs. The older "#399"
+ * form passes only before rules.hashFormUntil (#606).
+ * @param {string} subject - Commit subject, PR title or story title.
+ * @param {object} [rules] - Policy rules; defaults to `commit-policy.json`.
+ * @param {{ date?: string }} [options] - `date` (YYYY-MM-DD) replaces today, for tests.
+ * @returns {string[]} Problems found; empty when the subject is valid.
+ */
+export function validateSubject(subject, rules = policy, { date = today() } = {}) {
+  const match = /^([a-z]+)\(([a-z][a-z0-9-]*)\): (?:([A-Z]{4,5})-|#)([1-9]\d*) (.+)$/.exec(subject);
+  if (!match) return [`Expected ${rules.format}; use lowercase type/scope, the project key in capitals and a positive issue number.`];
   const errors = [];
   if (!rules.types.includes(match[1])) errors.push(`Unapproved type '${match[1]}'. Allowed: ${rules.types.join(", ")}.`);
-  const description = match[4];
+  if (match[3]) {
+    if (match[3] !== rules.key) errors.push(`Wrong project key '${match[3]}'. This repository's key is ${rules.key}.`);
+  } else if (date >= rules.hashFormUntil) {
+    errors.push(`Use the project key: ${rules.key}-${match[4]}, not #${match[4]}.`);
+  }
+  const description = match[5];
   if (description.trim() !== description || !/^[a-z][a-z0-9-]*(?:\s+\S.*)?$/.test(description) || /[\x00-\x1f\x7f]/.test(description)) {
     errors.push("Description must start with a lowercase word and contain no surrounding whitespace/control characters.");
   }

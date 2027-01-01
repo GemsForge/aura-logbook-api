@@ -2,4 +2,8 @@
 # Aura Logbook commit-policy pre-push hook.
 set -eu
 hook_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-exec node "$hook_dir/../Scripts/commit-policy.mjs" pre-push "$@"
+# Installed by Scripts/install-git-hooks.mjs, the validator is a copy beside this hook;
+# run from .githooks (core.hooksPath), it is the repository's own script.
+policy="$hook_dir/aura-logbook-commit-policy/commit-policy.mjs"
+[ -f "$policy" ] || policy="$hook_dir/../Scripts/commit-policy.mjs"
+exec node "$policy" pre-push "$@"
