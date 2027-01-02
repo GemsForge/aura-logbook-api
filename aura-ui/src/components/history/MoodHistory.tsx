@@ -60,6 +60,8 @@ export default function MoodHistoryPage() {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [visibleMonth, setVisibleMonth] = useState<Dayjs>(() => dayjs().startOf("month"));
+  // Earlier than the month's first day when the week in view began in the previous month.
+  const [firstVisibleDay, setFirstVisibleDay] = useState<Dayjs>(visibleMonth);
   // `?date=` (set by the reading view's back link) reopens the day the reader came from.
   const [selectedDate, setSelectedDate] = useState<string | null>(() => new URLSearchParams(window.location.search).get("date"));
   const [entryToEdit, setEntryToEdit] = useState<MoodEntry | null>(null);
@@ -114,7 +116,7 @@ export default function MoodHistoryPage() {
     catch { setPathwayMessage("Saved pathway reflections aren’t available right now."); }
   }, []);
   useEffect(() => { void fetchPathwayItems(); }, [fetchPathwayItems]);
-  const onMonthChange = useCallback((month: Dayjs) => setVisibleMonth(month), []);
+  const onMonthChange = useCallback((month: Dayjs, firstDay: Dayjs) => { setVisibleMonth(month); setFirstVisibleDay(firstDay); }, []);
 
   const monthLogs = logs.filter((entry) => dayjs(entry.date).isSame(visibleMonth, "month"));
   const pathwayReflections = pathwayItems.filter((item) => item.activityType === "pathway-reflection" && "responseText" in item.content && "prompt" in item.content && "insightType" in item.content);
@@ -125,8 +127,10 @@ export default function MoodHistoryPage() {
     return !moduleExists || (selectedPathwayKey === item.pathway && activeModules.has(item.moduleKey));
   };
   const visiblePathwayReflections = pathwayReflections.filter((item) => showInactive || isActiveReflection(item));
-  // With no day picked, open the month's most recent reflection day so the journal column is never empty.
-  const latestDay = [...monthLogs.map((entry) => entry.date), ...visiblePathwayReflections.map((item) => item.occurredOn).filter((date) => dayjs(date).isSame(visibleMonth, "month"))].sort((a, b) => b.localeCompare(a))[0] ?? null;
+  // With no day picked, open the most recent reflection day of the month (or of the week leading into it), so
+  // the journal column is never empty.
+  const isInView = (date: string) => !dayjs(date).isBefore(firstVisibleDay, "day") && !dayjs(date).isAfter(visibleMonth.endOf("month"), "day");
+  const latestDay = [...logs.map((entry) => entry.date), ...visiblePathwayReflections.map((item) => item.occurredOn)].filter(isInView).sort((a, b) => b.localeCompare(a))[0] ?? null;
   const activeDate = selectedDate ?? latestDay;
   const dayEntries = logs
     .filter((entry) => entry.date === activeDate)
