@@ -1,0 +1,36 @@
+name: Off-host backup script tests
+
+# Tests deploy/oci-fit/offsite-backup.sh (#482) against a local stand-in for
+# Object Storage. No OCI credential is used or needed here.
+on:
+  pull_request:
+    paths:
+      - 'deploy/oci-fit/**'
+      - 'Scripts/offsite-backup.test.mjs'
+      - '.github/workflows/offsite-backup-tests.yml'
+  # staging is the integration branch; master is production.
+  push:
+    branches: [staging, master]
+    paths:
+      - 'deploy/oci-fit/**'
+      - 'Scripts/offsite-backup.test.mjs'
+      - '.github/workflows/offsite-backup-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Test off-host backup copy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Lint the host scripts
+        run: shellcheck deploy/oci-fit/offsite-backup.sh deploy/oci-fit/bootstrap-host.sh
+      - name: Test uploads, retries and refusals
+        run: node --test Scripts/offsite-backup.test.mjs

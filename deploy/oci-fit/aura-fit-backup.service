@@ -4,6 +4,9 @@
 
 [Unit]
 Description=Back up Aura FIT database and private media
+# Copy the new archive off the host. Runs as its own unit, so an upload failure
+# never marks this backup failed or stops the deploy that requested it.
+OnSuccess=aura-fit-offsite.service
 
 [Service]
 Type=oneshot
