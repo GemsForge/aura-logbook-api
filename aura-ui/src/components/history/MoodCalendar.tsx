@@ -81,8 +81,11 @@ export default function MoodCalendar({
   filter?: "all" | "check-ins" | "pathway";
   selectedDate: string | null;
   onSelectDate: (date: string | null) => void;
-  /** Called with the first day of the month whenever the visible month changes, so page stats can follow it. */
-  onMonthChange?: (month: Dayjs) => void;
+  /**
+   * Called when the visible month changes, so page stats can follow it. `month` is its first day; `firstDay` is
+   * the earliest day the page may open by default, which is before `month` when the week in view starts earlier.
+   */
+  onMonthChange?: (month: Dayjs, firstDay: Dayjs) => void;
 }) {
   const today = dayjs().startOf("day");
   const [visibleMonth, setVisibleMonth] = useState(() => dayjs().startOf("month"));
@@ -97,11 +100,14 @@ export default function MoodCalendar({
     setPreferredView(next);
     try { localStorage.setItem(VIEW_STORAGE_KEY, next); } catch { /* storage may be unavailable; the choice still applies this visit */ }
     if (next === "week") setWeekStart((selectedDate ? dayjs(selectedDate) : today).startOf("week"));
-    else setVisibleMonth(weekStart.startOf("month"));
+    else setVisibleMonth(weekMonth);
   };
-  // Page stats follow the month being viewed; in week view that is the month the week starts in.
-  const reportedMonth = view === "week" ? weekStart.startOf("month") : visibleMonth;
-  useEffect(() => { onMonthChange?.(reportedMonth); }, [reportedMonth.valueOf(), onMonthChange]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A week belongs to the month it starts in, except that the week holding today belongs to today's month.
+  // Otherwise a week that crosses a month end would report last month and hide what was written today.
+  const weekMonth = (weekStart.isSame(today, "week") ? today : weekStart).startOf("month");
+  const reportedMonth = view === "week" ? weekMonth : visibleMonth;
+  const firstReportedDay = view === "week" && weekStart.isBefore(reportedMonth) ? weekStart : reportedMonth;
+  useEffect(() => { onMonthChange?.(reportedMonth, firstReportedDay); }, [reportedMonth.valueOf(), firstReportedDay.valueOf(), onMonthChange]); // eslint-disable-line react-hooks/exhaustive-deps
   const { data: seasons } = useGetAuraSeasonsQuery();
   const { data: referenceData } = useGetReferenceDataQuery();
   const entryCounts = useMemo(() => {

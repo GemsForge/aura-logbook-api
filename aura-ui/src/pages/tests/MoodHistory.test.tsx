@@ -1,7 +1,7 @@
 import dayjs from "dayjs";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 import { renderWithProviders } from "../../test/testUtilities";
 import MoodHistoryPage from "../../components/history/MoodHistory";
 import { MoodApi } from "@/api/MoodApi";
@@ -130,5 +130,65 @@ describe("MoodHistoryPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Pathway reflections" }));
     expect(screen.queryByTestId("mood-card")).not.toBeInTheDocument();
     expect(screen.getByText("A quiet answer.")).toBeInTheDocument();
+  });
+});
+
+/**
+ * Below 900px the calendar opens on one week. In the first days of a month that week can start in the previous
+ * month, which used to hide today's entries (#612). Only Date is faked, so queries and timers run normally.
+ */
+describe("MoodHistoryPage when the week crosses a month end", () => {
+  const entry = (id: number, date: string, mood: MoodType, comment: string) => ({
+    id, userId: 1, date, moods: [mood], comment, createdAt: `${date}T12:00:00Z`,
+  });
+  const openOn = (today: string, entries: ReturnType<typeof entry>[]) => {
+    vi.setSystemTime(new Date(`${today}T12:00:00`));
+    mockedMoodApi.getAllMoods.mockResolvedValue(entries);
+    renderWithProviders(<MoodHistoryPage />);
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    localStorage.clear();
+    pathwayActivities.getMine.mockResolvedValue([]);
+  });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it.each([["2027-01-02", "January"], ["2027-02-03", "February"], ["2027-01-15", "January"]])(
+    "opens today's entry and this month's stats on %s",
+    async (today, month) => {
+      openOn(today, [entry(1, "2026-12-30", "Grounded", "An older note."), entry(2, today, "Centered", "Written today.")]);
+
+      expect(await screen.findByText("Written today.")).toBeInTheDocument();
+      expect(screen.queryByText("An older note.")).not.toBeInTheDocument();
+      expect(screen.getByText(`Top mood · ${month}`)).toBeInTheDocument();
+      expect(screen.getByText("1 of 1 days")).toBeInTheDocument();
+    },
+  );
+
+  it("opens the week's latest earlier day when the new month has no entry yet", async () => {
+    openOn("2027-01-02", [entry(1, "2026-12-10", "Grounded", "Before this week."), entry(2, "2026-12-31", "Centered", "Last day of the year.")]);
+
+    expect(await screen.findByText("Last day of the year.")).toBeInTheDocument();
+    expect(screen.getByText("Top mood · January")).toBeInTheDocument();
+    expect(screen.getByText("No check-ins this month")).toBeInTheDocument();
+  });
+
+  it("switches from that week to today's month", async () => {
+    openOn("2027-01-02", [entry(1, "2027-01-02", "Centered", "Written today.")]);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Month" }));
+    expect(screen.getByRole("heading", { level: 3, name: "January 2027" })).toBeInTheDocument();
+  });
+
+  it("keeps a past week in the month it starts in", async () => {
+    openOn("2027-01-15", [entry(1, "2026-12-30", "Grounded", "An older note."), entry(2, "2027-01-15", "Centered", "Written today.")]);
+
+    await screen.findByText("Written today.");
+    await userEvent.click(screen.getByRole("button", { name: "Previous week" }));
+    await userEvent.click(screen.getByRole("button", { name: "Previous week" }));
+    expect(screen.getByText("Top mood · December")).toBeInTheDocument();
+    expect(screen.getByText("An older note.")).toBeInTheDocument();
   });
 });
